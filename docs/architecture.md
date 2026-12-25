@@ -74,22 +74,25 @@ Regular group members and non-leader role members who share the same custom role
 ```mermaid
 flowchart TD
     Req["Incoming Task Request"] --> Auth{"Signed In and Group Member?"}
-    Auth -->|No| Deny403["Access Denied Page - No Details Leaked"]
+    Auth -->|No| Deny404["Not Found Page - No Details Leaked"]
     Auth -->|Yes| CheckLeader{"Group Leader?"}
     CheckLeader -->|Yes| Allow["Return Scoped Page Data"]
     CheckLeader -->|No| CheckRole{"Role Leader for Task Role?"}
     CheckRole -->|Yes| Allow
     CheckRole -->|No| CheckAssignee{"Task Assignee or Assigned Reviewer?"}
     CheckAssignee -->|Yes| Allow
-    CheckAssignee -->|No| Deny403
+    CheckAssignee -->|No| Deny404
 ```
 
 ### Workflow Permission Boundaries
 - **Task Progress:** Only the assigned member can move their task from To Do to In Progress and For Review, or upload work files.
-- **Review and Reopening:** Only the Group Leader, the task's Role Leader, or the Assigned Reviewer can approve a task to Completed, request changes back to In Progress, or reopen a Completed task with a required written reason.
-- **Requests:** Only the Group Leader or the task's Role Leader can approve or reject deadline extensions and answer clarification questions.
+- **Review and Reopening:** Only the Group Leader, the task's Role Leader, or the Assigned Reviewer can approve a task to Completed, request changes back to In Progress, or reopen a Completed task with a required written reason. A Role Leader cannot review or reopen their own assigned task, and a Group Leader can self-approve their own task only when no Assigned Reviewer is set.
+- **Requests:** Only the Group Leader or the task's Role Leader can approve or reject deadline extensions and answer clarification questions. A Role Leader cannot approve extensions or answer clarifications for their own assigned task.
 - **Role-Scoped Assignment:** When assigning a task tagged with a custom role, the server verifies that the chosen member actually belongs to that role.
-- **Minimal Shared Data:** Global page data shared across all screens includes only the signed-in user's basic profile, unread alert count, and their own group memberships, never peer task counts.
+- **Unassigned Task Privacy:** Tasks without an assignee are visible only to the Group Leader and that task's Role Leader, never to regular Group Members.
+- **Anti-Enumeration Responses:** Groups, projects, tasks, and file submissions use opaque unique identifiers, and unauthorized direct links return a not-found error with zero leaked metadata.
+- **Polls and Elections:** Any active Group Member can create a secret-ballot poll, only the poll creator or Group Leader can close or cancel it early, and live vote counts stay hidden until voting closes.
+- **Minimal Shared Data:** Global page data shared across all screens includes only the signed-in user's basic profile, unread alert count, and their own group memberships, never peer task counts or progress bars.
 
 ---
 
