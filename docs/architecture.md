@@ -8,12 +8,12 @@
 
 ## 1. Overview
 
-Scola is a web application built for small academic groups of up to 5 students. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
+Scola is a web application built for student project groups of any size, including groups with more than 5 students. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
 
 This architecture focuses on three goals:
 - **Strict Server-Side Privacy:** Every task visibility check and role boundary is enforced on the server before any data is sent to the browser.
 - **Clear Two-Developer Ownership:** Backend logic and frontend screens connect through thin server controllers and clearly defined page data contracts.
-- **Safe Multi-Step Updates:** Critical actions such as joining a group up to the 5-member limit, transferring leadership, removing members, and casting secret votes run as atomic database transactions so partial failures never corrupt data.
+- **Safe Multi-Step Updates:** Critical actions such as joining a group, transferring leadership, removing members, and casting secret votes run as atomic database transactions so partial failures never corrupt data.
 
 ---
 
@@ -45,7 +45,7 @@ flowchart LR
 To keep the codebase organized for a two-developer team, server logic is grouped into four business domains rather than one large flat folder:
 
 - **Identity Domain:** Handles account registration, email verification, Google sign-in, user profiles, and notifications.
-- **Groups Domain:** Handles group creation, invite links and codes, the strict limit of up to 5 members per group, custom group roles, and role leader designations.
+- **Groups Domain:** Handles group creation, invite links and codes, group membership, custom group roles, and role leader designations.
 - **Tasks Domain:** Handles projects, tasks, single-member task assignments, versioned file uploads, review feedback, task reopening, deadline extension requests, and clarification questions.
 - **Decisions Domain:** Handles secret-ballot polls, willing-candidate leader elections, and the casual tiebreaker wheel.
 
@@ -106,7 +106,7 @@ The database schema on Neon PostgreSQL spans 21 linked tables across four areas:
 - **Safe Role Deletion:** Deleting a custom group role clears the role reference on related tasks so they become general group tasks instead of being deleted.
 
 ### Atomic Transactions
-- **Joining a Group:** The server locks the group record, counts current members inside the transaction, and blocks any sixth member with a clear group-full message so simultaneous requests cannot bypass the 5-member limit.
+- **Joining a Group:** The server validates the invite link or code and adds the member inside a transaction, preventing duplicate joins.
 - **Leaving or Removing a Member:** The server clears any Role Leader status held by the departing user, returns their unfinished tasks to unassigned, preserves all past file uploads and review notes, and sends alerts. A Group Leader cannot leave unless they are the last member or transfer leadership first.
 - **Leadership Elections:** Group leadership transfers only after the elected winner explicitly accepts the result.
 
@@ -161,7 +161,7 @@ Important events such as task assignments, due date changes, file uploads, revie
 
 ### Testing Strategy
 - **Privacy and Permission Tests:** Automated tests verify that every role receives an access-denied response on unauthorized task links and file downloads, and that peer task data is never included in page data.
-- **Transaction and Edge-Case Tests:** Automated tests verify the 5-member group limit, role removal and role deletion behavior, required reopening reasons, and one-vote-per-member rules.
+- **Transaction and Edge-Case Tests:** Automated tests verify duplicate-join prevention, role removal and role deletion behavior, required reopening reasons, and one-vote-per-member rules.
 - **Fast Test Doubles:** File storage and notifications use isolated test fakes during automated runs so tests stay fast and reliable without needing live external services.
 
 ### Deployment on Render

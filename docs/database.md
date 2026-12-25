@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-Scola uses 21 linked relational tables organized across four functional areas: identity and groups, projects and tasks, requests and alerts, and optional group decisions. Every table enforces foreign key integrity and strict uniqueness rules at the database level so privacy, group capacity, and secret-ballot voting cannot be bypassed.
+Scola uses 21 linked relational tables organized across four functional areas: identity and groups, projects and tasks, requests and alerts, and optional group decisions. Every table enforces foreign key integrity and strict uniqueness rules at the database level so privacy, membership uniqueness, and secret-ballot voting cannot be bypassed.
 
 For how the server enforces task privacy, transactions, and private file storage on top of this schema, see the [Scola System Architecture](https://github.com/getscola/scola/blob/docs/system-architecture/docs/architecture.md).
 
@@ -66,7 +66,7 @@ erDiagram
 
 - **Users:** Stores each student account, including full name, school email address, email verification timestamp, password hash, optional Google sign-in identifier, and optional personal Messenger link.
 - **Groups:** Stores each student group's name and links to the single current Group Leader in Users.
-- **Group Members:** Connects Users to Groups. A unique database rule on each user and group pair prevents duplicate joins. Group size is strictly capped at up to 5 members inside a locked database transaction when joining.
+- **Group Members:** Connects Users to Groups. A unique database rule on each user and group pair prevents duplicate joins, allowing groups to grow beyond 5 members as needed.
 - **Group Invitations:** Belongs to a group and stores unique, expiring invite codes and links.
 - **Group Roles:** Belongs to a group and stores custom functional roles created by the Group Leader, such as Frontend, Backend, or Research. Each role name is unique within its group and may link to at most one Role Leader in Users.
 - **Group Role Members:** Connects Users to Group Roles with a unique rule per role and user so members, including the Group Leader, can hold zero, one, or multiple roles.
