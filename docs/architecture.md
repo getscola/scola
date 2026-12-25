@@ -90,7 +90,7 @@ flowchart TD
 - **Requests:** Only the Group Leader or the task's Role Leader can approve or reject deadline extensions and answer clarification questions. A Role Leader cannot approve extensions or answer clarifications for their own assigned task.
 - **Role-Scoped Assignment:** When assigning a task tagged with a custom role, the server verifies that the chosen member actually belongs to that role.
 - **Unassigned Task Privacy:** Tasks without an assignee are visible only to the Group Leader and that task's Role Leader, never to regular Group Members.
-- **Anti-Enumeration Responses:** Groups, projects, tasks, and file submissions expose time-ordered opaque universally unique identifiers in web links rather than sequential numeric database keys. Non-members, guests, and broken links return a not-found error with zero leaked metadata. Signed-in active group members who open a working task, file download, or role task board link without permission receive an access-denied screen with zero leaked metadata and the option to ask permission from the Group Leader or relevant Role Leader.
+- **Anti-Enumeration Responses:** Groups, projects, tasks, and file submissions expose time-ordered opaque universally unique identifiers in web links rather than sequential numeric database keys. Non-members, guests, and broken links return a strict not-found error with zero leaked metadata. Signed-in active group members who open a working task, file download, or role task board link without permission intentionally receive an access-denied screen with zero leaked metadata and the option to ask permission from the Group Leader or relevant Role Leader; this intentional trade-off accepts a minor existence leak only to active members of that same group.
 - **Polls and Elections:** Any active Group Member can create a secret-ballot poll, only the poll creator or Group Leader can close or cancel it early, and live vote counts stay hidden until voting closes.
 - **Minimal Shared Data:** Global page data shared across all screens includes only the signed-in user's basic profile, unread alert count, and their own group memberships, never peer task counts or progress bars.
 
@@ -117,7 +117,7 @@ The database schema on Neon PostgreSQL spans 22 linked tables across four areas:
 ### Private File Storage
 - **Upload Rules:** Assignees can upload up to 5 files per submission, with a maximum size of 10 MB per file, restricted to approved document, image, and archive formats. File types and sizes are validated on the server before saving.
 - **Private Storage Path:** The server connects to the private Supabase bucket using path-style object storage requests with server-only service credentials so the server acts as the single authorization gate. Each uploaded file is stored under a unique system-generated identifier, while its original file name, shared batch version number, and size are saved in PostgreSQL. All files in a single upload share the same incremented version number, and past versions are preserved across revisions.
-- **Authorized Downloads:** Download requests pass through the server, which checks task view permissions before issuing a short-lived signed download link with attachment headers so files download directly from private storage without slowing down the web server. Permanent public links are never exposed.
+- **Authorized Downloads:** Download requests pass through the server, which checks task view permissions before issuing a signed download link with a 5-minute expiration and an attachment content-disposition header so potentially unsafe files download directly from private storage rather than rendering inline in the browser, without slowing down the web server. Permanent public links are never exposed.
 
 ```mermaid
 sequenceDiagram
@@ -139,7 +139,7 @@ sequenceDiagram
     User->>Browser: Request file download
     Browser->>Server: Send download request
     Server->>Server: Verify task view permission
-    Server->>Storage: Request short-lived signed download link
+    Server->>Storage: Request 5-minute signed attachment link
     Server-->>Browser: Redirect to signed download link
     Browser->>Storage: Download file as attachment
 ```
