@@ -2,7 +2,6 @@
 
 **Date:** 2026-12-25
 **Status:** Proposed Interface Specification
-**Target Repository:** Scola Web Application
 
 ---
 
