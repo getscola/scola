@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-Scola is a web application built for small academic groups of 1 to 5 students. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
+Scola is a web application built for small academic groups of up to 5 students. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
 
 This architecture focuses on three goals:
 - **Strict Server-Side Privacy:** Every task visibility check and role boundary is enforced on the server before any data is sent to the browser.
@@ -45,7 +45,7 @@ flowchart LR
 To keep the codebase organized for a two-developer team, server logic is grouped into four business domains rather than one large flat folder:
 
 - **Identity Domain:** Handles account registration, email verification, Google sign-in, user profiles, and notifications.
-- **Groups Domain:** Handles group creation, invite links and codes, the strict 1 to 5 member limit, custom group roles, and role leader designations.
+- **Groups Domain:** Handles group creation, invite links and codes, the strict limit of up to 5 members per group, custom group roles, and role leader designations.
 - **Tasks Domain:** Handles projects, tasks, single-member task assignments, versioned file uploads, review feedback, task reopening, deadline extension requests, and clarification questions.
 - **Decisions Domain:** Handles secret-ballot polls, willing-candidate leader elections, and the casual tiebreaker wheel.
 
