@@ -10,7 +10,7 @@
 
 Scola uses 21 linked relational tables organized across four functional areas: identity and groups, projects and tasks, requests and alerts, and optional group decisions. Every table enforces foreign key integrity and strict uniqueness rules at the database level so privacy, membership uniqueness, and secret-ballot voting cannot be bypassed.
 
-For how the server enforces task privacy, transactions, and private file storage on top of this schema, see the [Scola System Architecture](https://github.com/getscola/scola/blob/docs/system-architecture/docs/architecture.md).
+For how the server enforces task privacy, transactions, and private file storage on top of this schema, see the [Scola System Architecture](architecture.md).
 
 ---
 

@@ -98,7 +98,7 @@ flowchart TD
 
 ## 5. Data Model and Transaction Boundaries
 
-The database schema on Neon PostgreSQL spans 21 linked tables across four areas: identity and groups, custom group roles, projects and tasks, and requests and group decisions. For the complete table-by-table breakdown, see the [Software Requirements Specification](https://github.com/getscola/scola) and the [Multi-Role Design Specification](https://github.com/getscola/scola).
+The database schema on Neon PostgreSQL spans 21 linked tables across four areas: identity and groups, custom group roles, projects and tasks, and requests and group decisions. For the complete table-by-table breakdown and Entity Relationship Diagram, see the [Scola Database Schema Design](database.md).
 
 ### Database-Level Protections
 - **One Membership Per User Per Group:** A unique database rule prevents the same user from joining the same group twice.
