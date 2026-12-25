@@ -1,1 +1,26 @@
-* @Adamskieee @jerish19
+# Backend & Security Lead
+/app/          @Adamskiee
+/bootstrap/    @Adamskiee
+/config/       @Adamskiee
+/database/     @Adamskiee
+/routes/       @Adamskiee
+/storage/      @Adamskiee
+/tests/        @Adamskiee
+/artisan       @Adamskiee
+/composer.json @Adamskiee
+/composer.lock @Adamskiee
+/phpunit.xml   @Adamskiee
+
+# Frontend & Design Lead
+/resources/           @jerish19
+/public/              @jerish19
+/components.json      @jerish19
+/package.json         @jerish19
+/package-lock.json    @jerish19
+/tsconfig.json        @jerish19
+/vite.config.js       @jerish19
+/vitest.config.ts     @jerish19
+/playwright.config.ts @jerish19
+/eslint.config.js     @jerish19
+/.prettierrc          @jerish19
+/.prettierignore      @jerish19
