@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-Scola uses 21 linked relational domain tables organized across four functional areas: identity and groups, projects and tasks, requests and alerts, and optional group decisions. Alongside these 21 domain tables, the database also stores standard framework support tables for user sessions and password reset tokens. Every table enforces foreign key integrity and strict uniqueness rules at the database level so privacy, membership uniqueness, and secret-ballot voting cannot be bypassed.
+Scola uses 22 linked relational domain tables organized across four functional areas: identity and groups, projects and tasks, requests and alerts, and optional group decisions. Alongside these 22 domain tables, the database also stores standard framework support tables for user sessions and password reset tokens. Every table enforces foreign key integrity and strict uniqueness rules at the database level so privacy, membership uniqueness, and secret-ballot voting cannot be bypassed.
 
 For how the server enforces task privacy, transactions, and private file storage on top of this schema, see the [Scola System Architecture](architecture.md).
 
@@ -44,6 +44,10 @@ erDiagram
     USERS ||--o{ DEADLINE_EXTENSION_REQUESTS : requests_extension
     TASKS ||--o{ TASK_CLARIFICATION_REQUESTS : has
     USERS ||--o{ TASK_CLARIFICATION_REQUESTS : asks_question
+    GROUPS ||--o{ ACCESS_REQUESTS : scopes
+    USERS ||--o{ ACCESS_REQUESTS : requests_access
+    TASKS ||--o{ ACCESS_REQUESTS : targets_task
+    GROUP_ROLES ||--o{ ACCESS_REQUESTS : targets_role
     USERS ||--o{ NOTIFICATIONS : receives
 
     GROUPS ||--o{ POLLS : runs
@@ -238,7 +242,7 @@ Stores review notes, change requests, approvals, and reopening reasons.
 
 ---
 
-## 5. Requests and Alerts - 3 Tables
+## 5. Requests and Alerts - 4 Tables
 
 ### deadline_extension_requests
 Stores member requests to move a task due date.
@@ -268,6 +272,25 @@ Stores member questions and leader answers on a task.
 | answered_by | big integer | nullable, foreign key to users, set null on delete | Answering leader |
 | created_at | timestamp | required | Question time |
 | updated_at | timestamp | required | Answer time |
+
+### access_requests
+Stores member requests for read-only view access to a task or custom role task board and tracks leader decisions.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique access request identifier |
+| group_id | big integer | required, foreign key to groups, cascade delete | Parent group |
+| requester_id | big integer | required, foreign key to users, cascade delete | Requesting active group member |
+| task_id | big integer | nullable, foreign key to tasks, cascade delete | Target task when requesting task or file access |
+| group_role_id | big integer | nullable, foreign key to group_roles, cascade delete | Target custom role when requesting role board access |
+| status | short text | required, default pending | Pending, approved, or denied |
+| reason | long text | nullable | Optional explanation from requester |
+| decided_by | big integer | nullable, foreign key to users, set null on delete | Approving or denying leader |
+| decided_at | timestamp | nullable | Decision timestamp |
+| created_at | timestamp | required | Request creation time |
+| updated_at | timestamp | required | Last update time |
+
+Exactly one of task_id or group_role_id must be set on each record. Unique partial constraints prevent duplicate pending or approved requests for the same requester and target task or role.
 
 ### notifications
 Stores in-app alerts and read tracking per user using standard framework polymorphic notification columns.
@@ -374,7 +397,7 @@ Unique constraint on election_id and voter_user_id enforces one vote per voter.
 
 ## 7. Data Integrity and Deletion Rules
 
-- **Deleting a Group Role:** Sets role_id on matching tasks to null rather than deleting those tasks, converting them into general group tasks managed by the Group Leader.
-- **Removing a Member or Role Leader:** Clears any Role Leader designation held by that member, clears their reviewer assignments on tasks, removes their unfinished task assignments, and preserves all past file submissions and feedback notes.
+- **Deleting a Group Role:** Sets role_id on matching tasks to null rather than deleting those tasks, converting them into general group tasks managed by the Group Leader, and cascade-deletes matching role access_requests.
+- **Removing a Member or Role Leader:** Clears any Role Leader designation held by that member, clears their reviewer assignments on tasks, removes their unfinished task assignments, removes or revokes their access_requests in that group so departed members retain zero view access, and preserves all past file submissions and feedback notes.
 - **Removing a Group Leader:** Blocked while other members remain in the group; the Group Leader must transfer leadership first or be the last remaining member.
 - **Secret Ballots:** Live vote counts in poll_votes and election_votes are never queried or exposed to the browser while voting is open.

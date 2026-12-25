@@ -60,17 +60,18 @@ On the frontend, React pages, shared layouts, reusable interface components, and
 Scola enforces zero trust on the client. Hiding a button on screen is never treated as security. Every list query and every direct page request checks permissions on the server first.
 
 ### Task Visibility Rules
-A signed-in user can view a task if and only if they meet at least one of these four conditions:
+A signed-in user can view a task if and only if they meet at least one of these five conditions:
 1. They are the **Group Leader** of the task's group.
 2. They are the **Role Leader** of the custom group role assigned to that task.
 3. They are the **Task Assignee** for that task.
 4. They are the **Assigned Reviewer** for that task.
+5. They are an **Approved Read-Only Viewer** who requested and received view permission from the Group Leader or that task's Role Leader.
 
-Regular group members and non-leader role members who share the same custom role cannot see each other's task titles, statuses, or task counts in any view or server response.
+Regular group members and non-leader role members who share the same custom role cannot see each other's task titles, statuses, or task counts in any view or server response unless explicitly granted read-only access. Approved read-only viewers can inspect the task or approved role task board and download submission files, but cannot edit, upload, review, reopen, or submit extension or clarification requests.
 
 ```mermaid
 flowchart TD
-    Req["Incoming Task Request"] --> Auth{"Signed In and Group Member?"}
+    Req["Incoming Task Request"] --> Auth{"Signed In and Active Group Member?"}
     Auth -->|No| Deny404["Not Found Page - No Details Leaked"]
     Auth -->|Yes| CheckLeader{"Group Leader?"}
     CheckLeader -->|Yes| Allow["Return Scoped Page Data"]
@@ -78,7 +79,9 @@ flowchart TD
     CheckRole -->|Yes| Allow
     CheckRole -->|No| CheckAssignee{"Task Assignee or Assigned Reviewer?"}
     CheckAssignee -->|Yes| Allow
-    CheckAssignee -->|No| Deny404
+    CheckAssignee -->|No| CheckViewer{"Approved Read-Only Viewer?"}
+    CheckViewer -->|Yes| AllowReadOnly["Return Read-Only Page Data"]
+    CheckViewer -->|No| Deny403["Access Denied Page - Option to Ask Permission"]
 ```
 
 ### Workflow Permission Boundaries
@@ -87,7 +90,7 @@ flowchart TD
 - **Requests:** Only the Group Leader or the task's Role Leader can approve or reject deadline extensions and answer clarification questions. A Role Leader cannot approve extensions or answer clarifications for their own assigned task.
 - **Role-Scoped Assignment:** When assigning a task tagged with a custom role, the server verifies that the chosen member actually belongs to that role.
 - **Unassigned Task Privacy:** Tasks without an assignee are visible only to the Group Leader and that task's Role Leader, never to regular Group Members.
-- **Anti-Enumeration Responses:** Groups, projects, tasks, and file submissions expose time-ordered opaque universally unique identifiers in web links rather than sequential numeric database keys, and unauthorized direct links return a not-found error with zero leaked metadata.
+- **Anti-Enumeration Responses:** Groups, projects, tasks, and file submissions expose time-ordered opaque universally unique identifiers in web links rather than sequential numeric database keys. Non-members, guests, and broken links return a not-found error with zero leaked metadata. Signed-in active group members who open a working task, file download, or role task board link without permission receive an access-denied screen with zero leaked metadata and the option to ask permission from the Group Leader or relevant Role Leader.
 - **Polls and Elections:** Any active Group Member can create a secret-ballot poll, only the poll creator or Group Leader can close or cancel it early, and live vote counts stay hidden until voting closes.
 - **Minimal Shared Data:** Global page data shared across all screens includes only the signed-in user's basic profile, unread alert count, and their own group memberships, never peer task counts or progress bars.
 
@@ -95,7 +98,7 @@ flowchart TD
 
 ## 5. Data Model and Transaction Boundaries
 
-The database schema on Neon PostgreSQL spans 21 linked tables across four areas: identity and groups, custom group roles, projects and tasks, and requests and group decisions. For the complete table-by-table breakdown and Entity Relationship Diagram, see the [Scola Database Schema Design](database.md).
+The database schema on Neon PostgreSQL spans 22 linked tables across four areas: identity and groups, custom group roles, projects and tasks, and requests and group decisions. For the complete table-by-table breakdown and Entity Relationship Diagram, see the [Scola Database Schema Design](database.md).
 
 ### Database-Level Protections
 - **One Membership Per User Per Group:** A unique database rule prevents the same user from joining the same group twice.
@@ -104,7 +107,7 @@ The database schema on Neon PostgreSQL spans 21 linked tables across four areas:
 
 ### Atomic Transactions
 - **Joining a Group:** The server validates the invite link or code and adds the member inside a transaction, preventing duplicate joins.
-- **Leaving or Removing a Member:** The server clears any Role Leader status held by the departing user, clears their reviewer assignments on tasks, returns their unfinished tasks to unassigned, preserves all past file uploads and review notes, and sends alerts. A Group Leader cannot leave unless they are the last member or transfer leadership first.
+- **Leaving or Removing a Member:** The server clears any Role Leader status held by the departing user, clears their reviewer assignments on tasks, returns their unfinished tasks to unassigned, removes or revokes their access requests in that group so they retain zero view access, preserves all past file uploads and review notes, and sends alerts. A Group Leader cannot leave unless they are the last member or transfer leadership first.
 - **Leadership Elections:** Group leadership transfers only after the elected winner explicitly accepts the result.
 
 ---
@@ -155,10 +158,10 @@ Important events such as task assignments, due date changes, file uploads, revie
 ### Error Handling
 - **Validation Errors:** Invalid form inputs return structured field-level error messages directly to the React form.
 - **Business Rule Errors:** Rule violations such as an expired invite code, a duplicate group join, a leader leaving without transferring leadership, or an invalid task status change return a clean banner message rather than a server crash page.
-- **Access and Missing Pages:** Unauthorized requests and missing pages display a clean shared error screen without revealing whether a private task or group exists. The server exception handler explicitly attaches shared layout data such as the signed-in user profile, unread alert count, and group memberships to these error pages because unmatched routes bypass normal page middleware.
+- **Access and Missing Pages:** Broken links, guests, and non-members receive a clean not-found screen without revealing whether a private task or group exists. Signed-in active group members who open a working task, file download, or role task board link without permission receive a clean access-denied screen with zero leaked details and the option to ask permission. The server exception handler explicitly attaches shared layout data such as the signed-in user profile, unread alert count, and group memberships to these error pages because unmatched routes bypass normal page middleware.
 
 ### Testing Strategy
-- **Privacy and Permission Tests:** Automated tests verify that every role receives an access-denied response on unauthorized task links and file downloads, and that peer task data is never included in page data.
+- **Privacy and Permission Tests:** Automated tests verify that non-members and broken links receive a not-found response, unauthorized active group members on working task, file download, and role board links receive an access-denied response with zero leaked task or file data and can ask permission, and approved read-only viewers can view without mutating.
 - **Transaction and Edge-Case Tests:** Automated tests verify duplicate-join prevention, role removal and role deletion behavior, required reopening reasons, and one-vote-per-member rules.
 - **Fast Test Doubles:** File storage and notifications use isolated test fakes during automated runs so tests stay fast and reliable without needing live external services.
 

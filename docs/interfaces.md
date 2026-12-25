@@ -15,7 +15,7 @@ Because Scola is a unified web application using server-driven page rendering ra
 - **Form and Action Submissions:** State-changing routes validate inputs on the server, execute atomic updates, and return a redirect to the destination page with a status banner message.
 - **Validation Failures:** Invalid form inputs redirect back to the previous page with structured field-level error messages keyed by input field name.
 - **Business Rule Failures:** Denied state transitions such as joining an archived group or leaving as the last leader without transferring ownership return a clean banner error message.
-- **Strict Privacy and Opaque Links:** Groups, projects, tasks, and file submissions use opaque public identifiers in all web addresses, while secondary resource parameters such as invites, roles, requests, notifications, polls, and elections use internal identifiers protected by server-side group and task authorization checks. Unauthorized access to a private group, task, or file returns a generic not-found page with zero leaked titles, counts, or member names.
+- **Strict Privacy and Opaque Links:** Groups, projects, tasks, and file submissions use opaque public identifiers in all web addresses, while secondary resource parameters such as invites, roles, requests, notifications, polls, and elections use internal identifiers protected by server-side group and task authorization checks. Non-members, guests, and broken links receive a generic not-found page with zero leaked titles, counts, or member names. Signed-in active group members opening a working task, submission download, or role task board link without permission receive an access-denied page with zero leaked metadata and the option to ask permission.
 
 ---
 
@@ -111,15 +111,15 @@ Every rendered page and shared error page receives a common baseline data object
 
 ### Task Boards and Task Lifecycle
 
-Every task board and task detail route enforces strict server-side visibility. A user only receives tasks where they are the Group Leader, the Role Leader of the task's role, the Task Assignee, or the Assigned Reviewer.
+Every task board and task detail route enforces strict server-side visibility. A user only receives tasks where they are the Group Leader, the Role Leader of the task's role, the Task Assignee, the Assigned Reviewer, or an Approved Read-Only Viewer. Approved read-only viewers cannot mutate task state, upload files, or submit review feedback.
 
 | Method and Path | Allowed Actor | Request Inputs | Response Behavior and Data |
 | :--- | :--- | :--- | :--- |
 | GET /groups/{group}/my-tasks | Active Member | Optional status or priority filter | Renders My Tasks view containing strictly tasks assigned to the signed-in user |
 | GET /groups/{group}/tasks | Group Leader | Optional project, role, status, or assignee filter | Renders Leader Group Task Board with all group tasks |
-| GET /groups/{group}/roles/{role}/tasks | Group Leader or that Role Leader | Optional status filter | Renders Role Task Board scoped strictly to tasks tagged to that role; denies non-leader role members with not-found |
+| GET /groups/{group}/roles/{role}/tasks | Group Leader, that Role Leader, or Approved Role Viewer | Optional status filter | Renders Role Task Board scoped strictly to tasks tagged to that role; non-members and broken links receive not-found; unauthorized active group members receive access-denied with the option to ask permission |
 | POST /groups/{group}/tasks | Group Leader or Role Leader | Project identifier, optional role identifier, title, optional description, single assignee identifier, optional reviewer identifier, priority, optional due date | Role Leaders may only create tasks for roles they lead; role-tagged tasks require assignee to hold that role; reviewer must differ from assignee; triggers assignment alert |
-| GET /groups/{group}/tasks/{task} | Permitted Task Viewer | None | Renders Task Details with task fields, submission versions, feedback timeline, extension requests, clarification thread, and allowed action flags; unauthorized viewers receive not-found |
+| GET /groups/{group}/tasks/{task} | Permitted Task Viewer | None | Renders Task Details with task fields, submission versions, feedback timeline, extension requests, clarification thread, and allowed action flags; approved read-only viewers receive read-only data with mutation flags disabled; non-members and broken links receive not-found; unauthorized active group members receive access-denied with the option to ask permission |
 | PATCH /groups/{group}/tasks/{task} | Group Leader or that Role Leader | Title, description, role, assignee, reviewer, priority, due date | Updates task metadata; triggers assignment or due-date alert if changed |
 | PATCH /groups/{group}/tasks/{task}/status | Assignee, Reviewer, Role Leader, or Group Leader | Target status | Assignees may move To Do to In Progress or For Review; only Group Leader, task Role Leader, or Assigned Reviewer may move For Review to Completed or back to In Progress; Role Leaders cannot review their own assigned tasks, and Group Leaders can self-approve only when no Assigned Reviewer is set |
 
@@ -128,9 +128,9 @@ Every task board and task detail route enforces strict server-side visibility. A
 | Method and Path | Allowed Actor | Request Inputs | Response Behavior and Data |
 | :--- | :--- | :--- | :--- |
 | POST /groups/{group}/tasks/{task}/submissions | Task Assignee | Up to 5 files, max 10 MB each | Validates approved formats including PDF, Word, PowerPoint, Excel, text, Markdown, PNG, JPG, and ZIP; stores files in private storage under one shared incremented version number for the batch, alerts reviewer and leaders |
-| GET /groups/{group}/submissions/{submission}/download | Permitted Task Viewer | None | Verifies task view permission; generates a short-lived signed attachment download URL and redirects browser to storage |
+| GET /groups/{group}/submissions/{submission}/download | Permitted Task Viewer | None | Verifies task view permission; generates a short-lived signed attachment download URL and redirects browser to storage; non-members and broken links receive not-found; unauthorized active group members on a working link receive access-denied with the option to request access to the parent task |
 
-### Review Feedback, Extensions, and Clarifications
+### Review Feedback, Extensions, Clarifications, and Access Requests
 
 | Method and Path | Allowed Actor | Request Inputs | Response Behavior and Data |
 | :--- | :--- | :--- | :--- |
@@ -139,6 +139,9 @@ Every task board and task detail route enforces strict server-side visibility. A
 | POST /groups/{group}/extensions/{extension}/decide | Group Leader or task Role Leader | Decision status | Approving updates the task due date; rejecting keeps the existing due date; alerts requesting assignee |
 | POST /groups/{group}/tasks/{task}/clarifications | Task Assignee | Question text | Posts clarification question on task timeline and alerts leaders |
 | POST /groups/{group}/clarifications/{clarification}/answer | Group Leader or task Role Leader | Answer text | Saves answer on task timeline and alerts asking assignee |
+| POST /groups/{group}/tasks/{task}/access-requests | Active Group Member without view access | Optional reason | Creates a pending task access request, notifies Group Leader and task Role Leader in-app and by email, and redirects back with confirmation banner |
+| POST /groups/{group}/roles/{role}/access-requests | Active Group Member without role board access | Optional reason | Creates a pending role board access request, notifies Group Leader and that Role Leader in-app and by email, and redirects back with confirmation banner |
+| POST /groups/{group}/access-requests/{accessRequest}/decide | Group Leader, or matching Role Leader | Decision status | Approving grants read-only view access; denying keeps access blocked; notifies requester in-app and by email and redirects back |
 
 ---
 
@@ -169,7 +172,7 @@ These interfaces support optional group decision features. Live vote counts are 
 
 | External Service | Direction | Protocol and Auth | Purpose and Failure Handling |
 | :--- | :--- | :--- | :--- |
-| Neon PostgreSQL | Server to Database | Encrypted PostgreSQL connection via environment secret | Stores all 21 application tables and user sessions |
+| Neon PostgreSQL | Server to Database | Encrypted PostgreSQL connection via environment secret | Stores all 22 application tables and user sessions |
 | Supabase Storage | Server to Storage | Private object storage API using server-only credentials | Stores versioned task files in a private bucket; issues short-lived signed download links only after server permission checks |
 | Google Sign-In | Browser and Server to Google | OAuth 2.0 flow | Verifies raw email-verified flag before creating or linking accounts; canceled or failed flows redirect to sign-in with an error banner |
 | Email Delivery Service | Server to Mail Provider | Encrypted HTTPS API via environment secret | Sends email verification, password reset links, and event notifications after the web response is sent |
