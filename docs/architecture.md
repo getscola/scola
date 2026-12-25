@@ -154,7 +154,7 @@ Important events such as task assignments, due date changes, file uploads, revie
 
 ### Error Handling
 - **Validation Errors:** Invalid form inputs return structured field-level error messages directly to the React form.
-- **Business Rule Errors:** Rule violations such as a full group, a leader leaving without transferring leadership, or an invalid task status change return a clean banner message rather than a server crash page.
+- **Business Rule Errors:** Rule violations such as an expired invite code, a duplicate group join, a leader leaving without transferring leadership, or an invalid task status change return a clean banner message rather than a server crash page.
 - **Access and Missing Pages:** Unauthorized requests and missing pages display a clean shared error screen without revealing whether a private task or group exists. The server exception handler explicitly attaches shared layout data such as the signed-in user profile, unread alert count, and group memberships to these error pages because unmatched routes bypass normal page middleware.
 
 ### Testing Strategy
