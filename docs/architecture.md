@@ -1,197 +1,167 @@
-# SCOLA System Architecture Design Specification
+# SCOLA System Architecture
 
-**Date:** 2026-12-25  
-**Status:** Draft for Review  
-**Target Repository:** `getscola/scola` (Fresh Laravel 12 + Inertia.js React)  
-**Source Requirements:** `docs/project-charter.md`, `docs/srs.md`, `docs/superpowers/specs/2026-12-24-multi-role-and-role-leaders-design.md`
-
----
-
-## 1. Overview & Architectural Approach
-
-SCOLA is a **Domain-Grouped Monolith** built with **Laravel 12** and **Inertia.js (React + TypeScript)**, deployed on **Render**, backed by **PostgreSQL on Neon**, and using **Supabase Storage** for private file uploads.
-
-This architecture prioritizes:
-- **Strict Server-Side Privacy:** Task visibility and role boundaries are enforced in database query scopes and Laravel Policies before any data is serialized into Inertia props.
-- **Clear 2-Developer Ownership:** Backend business rules (`app/Domains/*`) and frontend UI (`resources/js/*`) communicate through thin controllers, typed FormRequests, and explicit Inertia page prop contracts.
-- **Atomic State Transitions:** Critical multi-step operations (1–5 member cap, leadership transfers, role/member removals, voting) execute inside `DB::transaction()` Action classes.
+**Date:** 2026-12-25
+**Status:** Proposed Architecture
+**Target Repository:** SCOLA Web Application
 
 ---
 
-## 2. Runtime Topology & External Services
+## 1. Overview
 
-- **Browser ↔ Render Web Service (HTTPS):** All page navigation, form submissions, and file upload requests flow through Inertia.js over HTTPS. No separate REST API, token auth, or CORS layer is required.
-- **Render ↔ Neon (PostgreSQL):** Stores all 21 relational tables, Laravel sessions, and the `jobs` queue table.
-- **Render ↔ Supabase Storage (Private Bucket):** Stores uploaded task submissions in a private bucket (`scola-submissions`) with public access disabled. Laravel communicates with Supabase Storage via its `s3` filesystem driver using server-side credentials.
-- **Render ↔ External Providers:**
-  - **Google OAuth (`laravel/socialite`):** Sign-in and account linking.
-  - **SMTP / Mail Provider:** Email verification, password resets, and queued event notifications.
-  - **Messenger (`https://m.me/...`):** Outbound external links only (public support link and optional peer links).
+SCOLA is a Student Collaboration and Learning Application built for small academic groups of 1 to 5 students. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
+
+This architecture focuses on three goals:
+- **Strict Server-Side Privacy:** Every task visibility check and role boundary is enforced on the server before any data is sent to the browser.
+- **Clear Two-Developer Ownership:** Backend logic and frontend screens connect through thin server controllers and clearly defined page data contracts.
+- **Safe Multi-Step Updates:** Critical actions such as joining a group up to the 5-member limit, transferring leadership, removing members, and casting secret votes run as atomic database transactions so partial failures never corrupt data.
+
+---
+
+## 2. Runtime Topology and External Services
+
+The live system connects four main components over encrypted connections:
+
+- **Web Server on Render:** Runs the Laravel 12 application and serves the React and TypeScript interface through Inertia.js over HTTPS.
+- **Database on Neon:** A managed PostgreSQL database storing user accounts, groups, roles, projects, tasks, file records, requests, notifications, polls, and elections, as well as the background job queue.
+- **Private File Storage on Supabase:** A private storage bucket holding uploaded task files with all public web access disabled. Only the web server communicates with this bucket using private server credentials.
+- **Background Worker on Render:** A separate worker process that polls the database job queue to send email notifications without slowing down page loads.
+- **External Providers:** Google sign-in for verified student authentication, an email delivery service for verification and alerts, and outbound links to Messenger for public support and optional peer contact.
 
 ```mermaid
 flowchart LR
-    Browser["Student Browser (React + Inertia.js)"] -->|HTTPS| Web["Render Web Service (Laravel 12)"]
-    Web -->|SQL / Sessions / Jobs| Neon[("Neon PostgreSQL (21 Tables)")]
-    Web -->|S3 Private Bucket| Supabase[("Supabase Storage (scola-submissions)")]
-    Web -->|OAuth 2.0| Google["Google OAuth"]
-    Worker["Render Background Worker (queue:work)"] -->|Polls Jobs| Neon
-    Worker -->|Sends Emails| Mail["SMTP / Mail Provider"]
-    Browser -.->|"External Link (m.me)"| Messenger["Messenger"]
+    Browser["Student Browser - React and Inertia"] -->|HTTPS| Web["Render Web Service - Laravel 12"]
+    Web -->|SQL, Sessions, and Jobs| Neon[("Neon PostgreSQL Database")]
+    Web -->|Private File Storage| Supabase[("Supabase Private Bucket")]
+    Web -->|OAuth 2.0| Google["Google Sign-In"]
+    Worker["Render Background Worker"] -->|Polls Job Queue| Neon
+    Worker -->|Sends Emails| Mail["Email Delivery Service"]
+    Browser -.->|External Support Link| Messenger["Messenger"]
 ```
 
 ---
 
-## 3. Codebase Structure & Team Boundaries
+## 3. Application Structure and Team Boundaries
 
-```text
-app/
-├── Domains/
-│   ├── Identity/          # Auth, Google OAuth, Profile, Notifications
-│   │   ├── Actions/
-│   │   ├── Policies/
-│   │   └── Queries/
-│   ├── Groups/            # Groups, 1-5 cap, Invites, GroupRoles, RoleLeaders
-│   │   ├── Actions/
-│   │   ├── Policies/
-│   │   └── Queries/
-│   ├── Tasks/             # Projects, Tasks, Submissions, Feedback, Extensions, Clarifications
-│   │   ├── Actions/
-│   │   ├── Policies/
-│   │   └── Queries/
-│   └── Decisions/         # Polls, Elections, Spin-the-Wheel (Could Have)
-│       ├── Actions/
-│       ├── Policies/
-│       └── Queries/
-├── Models/                # Eloquent models with relationships and visibility scopes
-└── Http/
-    ├── Controllers/       # Thin controllers grouped by domain; call Actions/Queries -> Inertia::render()
-    ├── Middleware/        # HandleInertiaRequests (shares auth user + active group metadata only)
-    └── Requests/          # FormRequest validation classes
+To keep the codebase organized for a two-developer team, server logic is grouped into four business domains rather than one large flat folder:
 
-resources/js/
-├── pages/                 # Inertia page components (Auth, Groups, Tasks, Decisions)
-├── components/            # Reusable Design System primitives & domain components
-├── layouts/               # PublicLayout, AppLayout (navigation, alerts, group switcher)
-└── types/                 # TypeScript interfaces matching Inertia controller props
-```
+- **Identity Domain:** Handles account registration, email verification, Google sign-in, user profiles, and notifications.
+- **Groups Domain:** Handles group creation, invite links and codes, the strict 1 to 5 member limit, custom group roles, and role leader designations.
+- **Tasks Domain:** Handles projects, tasks, single-member task assignments, versioned file uploads, review feedback, task reopening, deadline extension requests, and clarification questions.
+- **Decisions Domain:** Handles secret-ballot polls, willing-candidate leader elections, and the casual tiebreaker wheel.
 
-- **Backend & Security Lead (Adriele):** Owns `app/Domains/*`, `app/Models/*`, `database/migrations/*`, `routes/web.php`, and Pest/PHPUnit tests.
-- **Frontend & Design Lead (Jerish):** Owns `resources/js/*`, Tailwind/CSS tokens, and UI components.
+Each domain separates its code into three responsibilities:
+- **Actions:** Single-purpose operations that perform state changes inside database transactions.
+- **Policies:** Permission rules that decide who can view, edit, upload, review, or approve a record.
+- **Queries:** Reusable database filters that fetch only the records a signed-in user is allowed to see.
+
+On the frontend, React pages, shared layouts, reusable interface components, and TypeScript data types live in their own dedicated folders. The Backend and Security Lead owns the domain logic, database migrations, routes, and automated tests, while the Frontend and Design Lead owns the React pages, layouts, and design components.
 
 ---
 
-## 4. Authorization, Multi-Role & Strict Task Privacy
+## 4. Authorization, Multi-Role Access, and Task Privacy
 
-### 4.1 Single Source of Truth for Task Visibility
-Every task list query (Dashboard, My Tasks, Project Overview, Role Task Board) must apply `Task::scopeVisibleTo(Builder $query, User $user, Group $group)`. A task is returned **only if** `$user` satisfies at least one condition:
-1. `$user->id === $group->leader_user_id` (**Group Leader**)
-2. `$user` is the **Role Leader** of `tasks.role_id` (`group_roles.leader_user_id === $user->id`)
-3. `$user` is the **Task Assignee** (`task_assignments.user_id === $user->id`)
-4. `$user` is the **Assigned Reviewer** (`tasks.reviewer_user_id === $user->id`)
+SCOLA enforces zero trust on the client. Hiding a button on screen is never treated as security. Every list query and every direct page request checks permissions on the server first.
 
-Regular Group Members and non-leader Role Members sharing the same `Group Role` never receive peers' task titles, statuses, or task counts in any query or Inertia prop.
+### Task Visibility Rules
+A signed-in user can view a task if and only if they meet at least one of these four conditions:
+1. They are the **Group Leader** of the task's group.
+2. They are the **Role Leader** of the custom group role assigned to that task.
+3. They are the **Task Assignee** for that task.
+4. They are the **Assigned Reviewer** for that task.
+
+Regular group members and non-leader role members who share the same custom role cannot see each other's task titles, statuses, or task counts in any view or server response.
 
 ```mermaid
 flowchart TD
-    Req["Incoming Request (/groups/{group}/tasks/...)"] --> Auth{"Authenticated & Group Member?"}
-    Auth -->|No| Deny403["403 ErrorPage (Zero Leaked Details)"]
-    Auth -->|Yes| Scope["TaskPolicy + Task::scopeVisibleTo"]
-    Scope --> CheckLeader{"Group Leader?"}
-    CheckLeader -->|Yes| Allow["Return Scoped Inertia Props"]
-    CheckLeader -->|No| CheckRole{"Role Leader for task.role_id?"}
+    Req["Incoming Task Request"] --> Auth{"Signed In and Group Member?"}
+    Auth -->|No| Deny403["Access Denied Page - No Details Leaked"]
+    Auth -->|Yes| CheckLeader{"Group Leader?"}
+    CheckLeader -->|Yes| Allow["Return Scoped Page Data"]
+    CheckLeader -->|No| CheckRole{"Role Leader for Task Role?"}
     CheckRole -->|Yes| Allow
     CheckRole -->|No| CheckAssignee{"Task Assignee or Assigned Reviewer?"}
     CheckAssignee -->|Yes| Allow
     CheckAssignee -->|No| Deny403
 ```
 
-### 4.2 Policy Gate on Direct Routes
-- Every task, submission, extension, and clarification route applies route-model binding with Laravel Policy middleware (`can:view,task`, `can:updateStatus,task`, `can:review,task`, `can:reopen,task`, etc.).
-- Unauthorized direct URL access returns `403 Forbidden` without leaking whether a task exists or who owns it.
-- Action-level permissions enforce the exact workflow matrix:
-  - Only the **Assignee** moves a task `To Do -> In Progress -> For Review` or uploads submissions.
-  - Only the **Group Leader**, the task's **Role Leader**, or the **Assigned Reviewer** moves `For Review -> Completed`, requests changes (`For Review -> In Progress`), or reopens `Completed -> In Progress` (with a required written reason).
-  - Only the **Group Leader** or the task's **Role Leader** approves/rejects deadline extensions and answers clarification questions.
-
-### 4.3 Role-Scoped Assignment & Shared Props
-- Creating or reassigning a role-tagged task validates via `FormRequest` + `Action` that the target assignee belongs to `group_role_members` for that `role_id` (or is left `Unassigned`).
-- `HandleInertiaRequests` shares only `auth.user`, `unreadNotificationsCount`, and the user's own group/role membership metadata—never peer task counts or unpermitted task lists.
+### Workflow Permission Boundaries
+- **Task Progress:** Only the assigned member can move their task from To Do to In Progress and For Review, or upload work files.
+- **Review and Reopening:** Only the Group Leader, the task's Role Leader, or the Assigned Reviewer can approve a task to Completed, request changes back to In Progress, or reopen a Completed task with a required written reason.
+- **Requests:** Only the Group Leader or the task's Role Leader can approve or reject deadline extensions and answer clarification questions.
+- **Role-Scoped Assignment:** When assigning a task tagged with a custom role, the server verifies that the chosen member actually belongs to that role.
+- **Minimal Shared Data:** Global page data shared across all screens includes only the signed-in user's basic profile, unread alert count, and their own group memberships, never peer task counts.
 
 ---
 
-## 5. Data Model & Transaction Boundaries
+## 5. Data Model and Transaction Boundaries
 
-### 5.1 Database Schema (21 Tables on Neon PostgreSQL)
-Builds on the 19 tables defined in `docs/srs.md` plus the 2 multi-role tables defined in `docs/superpowers/specs/2026-12-24-multi-role-and-role-leaders-design.md`:
-- `group_roles`: `id`, `group_id`, `name`, `leader_user_id` (nullable), unique `(group_id, name)`.
-- `group_role_members`: `id`, `role_id`, `user_id`, unique `(role_id, user_id)`.
-- `tasks`: adds nullable `role_id` referencing `group_roles(id)` with `ON DELETE SET NULL`.
+The database schema on Neon PostgreSQL spans 21 linked tables across four areas: identity and groups, custom group roles, projects and tasks, and requests and group decisions. For the complete table-by-table breakdown, see the [Software Requirements Specification](https://github.com/getscola/scola) and the [Multi-Role Design Specification](https://github.com/getscola/scola).
 
-### 5.2 Database-Level Invariants
-- `group_members`: `UNIQUE (group_id, user_id)` prevents duplicate membership.
-- `poll_votes`: `UNIQUE (poll_id, user_id)` and `election_votes`: `UNIQUE (election_id, voter_user_id)` guarantee one vote per member.
-- Live poll/election vote counts are never queried or serialized to Inertia props while the vote is open.
+### Database-Level Protections
+- **One Membership Per User Per Group:** A unique database rule prevents the same user from joining the same group twice.
+- **One Vote Per Member:** Unique database rules on poll votes and election votes guarantee that no member can vote more than once. Live vote counts are never queried or sent to the browser while voting is open.
+- **Safe Role Deletion:** Deleting a custom group role clears the role reference on related tasks so they become general group tasks instead of being deleted.
 
-### 5.3 Atomic `DB::transaction()` Actions
-- **`JoinGroupAction`:** Locks the `groups` row with `lockForUpdate()`, counts `group_members` inside the transaction, and throws `GroupFullException` if `count >= 5`.
-- **`LeaveGroupAction` / `RemoveMemberAction` / `RemoveFromRoleAction`:** Atomically clears `group_roles.leader_user_id` for any roles the user led, sets unfinished tasks (`status != 'completed'`) to `Unassigned` while preserving `task_submissions` and `task_feedback`, and queues alerts. `LeaveGroupAction` blocks the Group Leader from leaving unless they are the last member or transfer leadership first.
-- **`ApproveExtensionAction` & `ReopenTaskAction`:** Atomically updates task state/due date, records feedback/decision history, and dispatches notifications.
-- **`AcceptElectionWinnerAction`:** Transfers `groups.leader_user_id` only upon explicit winner acceptance.
+### Atomic Transactions
+- **Joining a Group:** The server locks the group record, counts current members inside the transaction, and blocks any sixth member with a clear group-full message so simultaneous requests cannot bypass the 5-member limit.
+- **Leaving or Removing a Member:** The server clears any Role Leader status held by the departing user, returns their unfinished tasks to unassigned, preserves all past file uploads and review notes, and sends alerts. A Group Leader cannot leave unless they are the last member or transfer leadership first.
+- **Leadership Elections:** Group leadership transfers only after the elected winner explicitly accepts the result.
 
 ---
 
-## 6. File Storage, Notifications & External Integrations
+## 6. File Storage, Notifications, and External Integrations
 
-### 6.1 Private File Storage (Supabase Storage)
-- **Upload Flow:** React posts up to 5 files per upload. `UploadSubmissionRequest` and `TaskPolicy::uploadSubmission` verify assignee permission, allowed extensions (`pdf, doc, docx, ppt, pptx, xls, xlsx, txt, md, png, jpg, jpeg, zip`), and size (`<= 10 MB` per file) on the server. `UploadSubmissionAction` increments the task submission version, writes to `groups/{group_id}/tasks/{task_id}/v{n}/{uuid}.{ext}` on the private `supabase` disk, and inserts a `task_submissions` record.
-- **Download Flow:** Requests hit `/groups/{group}/tasks/{task}/submissions/{submission}/download`, pass `TaskPolicy::view`, and stream from Supabase Storage (or redirect to a 60-second signed URL) with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`. No permanent public URLs are ever exposed.
+### Private File Storage
+- **Upload Rules:** Assignees can upload up to 5 files per submission, with a maximum size of 10 MB per file, restricted to approved document, image, and archive formats. File types and sizes are validated on the server before saving.
+- **Private Storage Path:** Each uploaded file is stored under a unique system-generated identifier in the private Supabase bucket, while its original file name, version number, and size are saved in PostgreSQL. Past versions are preserved across revisions.
+- **Authorized Downloads:** Download requests pass through the server, which checks task view permissions before streaming the file or issuing a short-lived signed download link. Permanent public URLs are never exposed.
 
 ```mermaid
 sequenceDiagram
-    actor Member as Task Assignee / Reviewer / Leader
-    participant React as React + Inertia
-    participant Laravel as Laravel Controller & Policy
+    actor User as Assignee, Reviewer, or Leader
+    participant Browser as React Interface
+    participant Server as Laravel Server and Policy
     participant DB as Neon PostgreSQL
-    participant Bucket as Supabase Private Bucket
+    participant Storage as Supabase Private Bucket
 
-    Note over Member,Bucket: Upload Flow (Assignee Only)
-    Member->>React: Select up to 5 files (<= 10 MB each)
-    React->>Laravel: POST /tasks/{task}/submissions
-    Laravel->>Laravel: TaskPolicy::uploadSubmission + MIME/size check
-    Laravel->>Bucket: Put private object (groups/{g}/tasks/{t}/v{n}/{uuid}.ext)
-    Laravel->>DB: Insert task_submissions version row
-    Laravel-->>React: Redirect with updated submission history
+    Note over User,Storage: Upload Flow for Task Assignee
+    User->>Browser: Select up to 5 files up to 10 MB each
+    Browser->>Server: Send upload request
+    Server->>Server: Verify assignee permission, file type, and size
+    Server->>Storage: Save private file with unique generated name
+    Server->>DB: Save submission version record
+    Server-->>Browser: Redirect with updated version history
 
-    Note over Member,Bucket: Download Flow (Authorized Roles Only)
-    Member->>React: Click download on version
-    React->>Laravel: GET /tasks/{task}/submissions/{submission}/download
-    Laravel->>Laravel: TaskPolicy::view (Assignee, Leader, Role Leader, Reviewer)
-    Laravel->>Bucket: Stream file or generate 60s signed URL
-    Laravel-->>Member: File stream (Content-Disposition: attachment)
+    Note over User,Storage: Download Flow for Authorized Roles
+    User->>Browser: Request file download
+    Browser->>Server: Send download request
+    Server->>Server: Verify task view permission
+    Server->>Storage: Fetch private file stream
+    Server-->>User: Stream file as attachment
 ```
 
-### 6.2 Notifications
-- Laravel Notification classes use both `database` (synchronous write to `notifications` for in-app alerts) and `mail` (`ShouldQueue` via PostgreSQL `jobs` table) so email sending never blocks HTTP responses.
+### Notifications
+Important events such as task assignments, due date changes, file uploads, review notes, reopened tasks, clarification answers, and voting updates trigger both an immediate in-app alert and a queued email alert. Queuing emails in PostgreSQL keeps normal web requests fast.
 
-### 6.3 Google OAuth & External Messenger
-- **Google OAuth:** `laravel/socialite` checks `email_verified === true` before linking to an existing account or creating a new verified `users` record. Canceled or failed callbacks redirect to `/login` with an Inertia flash error.
-- **Messenger Links:** Public support `https://m.me/...` link is rendered on public pages; optional personal `m.me` links on `users` are validated as `https://m.me/...` and visible only to active members of the same group.
+### Google Sign-In and Messenger Links
+- **Google Sign-In:** Only verified Google email addresses can automatically link to an existing SCOLA account or create a new verified profile. Canceled or failed sign-ins redirect back to the login screen with a clear error message.
+- **Messenger Links:** Public pages display an external Messenger link for visitor support. Signed-in members may optionally add a personal Messenger link to their profile, visible only to active members of the same group.
 
 ---
 
-## 7. Error Handling, Testing & Deployment
+## 7. Error Handling, Testing, and Deployment
 
-### 7.1 Error Handling
-- `422` validation errors flow from Laravel `FormRequest` classes into Inertia's field `errors` object.
-- Domain rule violations (group full, last leader cannot leave, invalid state transition) catch typed domain exceptions and redirect back with clean Inertia flash/error messages.
-- `403` and `404` responses render a shared React `ErrorPage` (`Inertia::render('Error', ['status' => ...])`) with no leaked resource metadata.
+### Error Handling
+- **Validation Errors:** Invalid form inputs return structured field-level error messages directly to the React form.
+- **Business Rule Errors:** Rule violations such as a full group, a leader leaving without transferring leadership, or an invalid task status change return a clean banner message rather than a server crash page.
+- **Access and Missing Pages:** Unauthorized requests and missing pages display a clean shared error screen without revealing whether a private task or group exists.
 
-### 7.2 Testing Strategy (Pest / PHPUnit)
-- **Privacy & Policy Suite:** Feature tests verifying `403` responses on direct URLs and asserting via `assertInertia()` that peer task counts and unpermitted tasks are absent from props across all 5 user classes.
-- **Action & Concurrency Suite:** Tests for the 5-member cap, `Role Leader` removal, `Group Role` deletion (`ON DELETE SET NULL`), task reopening with required reason, and unique secret-ballot constraints.
-- **Test Doubles:** `Storage::fake('supabase')` and `Notification::fake()` for fast, offline-safe CI runs.
+### Testing Strategy
+- **Privacy and Permission Tests:** Automated tests verify that every role receives an access-denied response on unauthorized task links and file downloads, and that peer task data is never included in page data.
+- **Transaction and Edge-Case Tests:** Automated tests verify the 5-member group limit, role removal and role deletion behavior, required reopening reasons, and one-vote-per-member rules.
+- **Fast Test Doubles:** File storage and notifications use isolated test fakes during automated runs so tests stay fast and reliable without needing live external services.
 
-### 7.3 Render Deployment
-- **Web Service (Docker):** Multi-stage Dockerfile builds Vite/React assets (`npm run build`), caches Laravel config/routes/views, and runs `php artisan migrate --force` on release against Neon PostgreSQL.
-- **Background Worker:** Render Background Worker runs `php artisan queue:work --tries=3` for queued email notifications (plus scheduled command execution if poll/election auto-closing is enabled).
-- **Configuration:** All secrets (`APP_KEY`, `DATABASE_URL`, Supabase S3 keys, Google OAuth keys, Mail credentials) are stored exclusively in Render environment variables.
+### Deployment on Render
+- **Web Service:** Built from a multi-stage container that compiles frontend assets first and then serves the Laravel application with database migrations applied on release.
+- **Background Worker:** Runs the queue worker continuously to process outgoing email notifications.
+- **Environment Secrets:** Database connection strings, private storage keys, Google sign-in credentials, email settings, and application encryption keys are stored strictly in Render environment variables and never committed to Git.
