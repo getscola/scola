@@ -1,14 +1,14 @@
-# SCOLA System Architecture
+# Scola System Architecture
 
 **Date:** 2026-12-25
 **Status:** Proposed Architecture
-**Target Repository:** SCOLA Web Application
+**Target Repository:** Scola Web Application
 
 ---
 
 ## 1. Overview
 
-SCOLA is a Student Collaboration and Learning Application built for small academic groups of 1 to 5 students. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
+Scola is a web application built for small academic groups of 1 to 5 students. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
 
 This architecture focuses on three goals:
 - **Strict Server-Side Privacy:** Every task visibility check and role boundary is enforced on the server before any data is sent to the browser.
@@ -60,7 +60,7 @@ On the frontend, React pages, shared layouts, reusable interface components, and
 
 ## 4. Authorization, Multi-Role Access, and Task Privacy
 
-SCOLA enforces zero trust on the client. Hiding a button on screen is never treated as security. Every list query and every direct page request checks permissions on the server first.
+Scola enforces zero trust on the client. Hiding a button on screen is never treated as security. Every list query and every direct page request checks permissions on the server first.
 
 ### Task Visibility Rules
 A signed-in user can view a task if and only if they meet at least one of these four conditions:
@@ -147,7 +147,7 @@ sequenceDiagram
 Important events such as task assignments, due date changes, file uploads, review notes, reopened tasks, clarification answers, and voting updates trigger both an immediate in-app alert and a queued email alert. Queuing emails in PostgreSQL keeps normal web requests fast.
 
 ### Google Sign-In and Messenger Links
-- **Google Sign-In:** Only verified Google email addresses can automatically link to an existing SCOLA account or create a new verified profile. Canceled or failed sign-ins redirect back to the login screen with a clear error message.
+- **Google Sign-In:** Only verified Google email addresses can automatically link to an existing Scola account or create a new verified profile. Canceled or failed sign-ins redirect back to the login screen with a clear error message.
 - **Messenger Links:** Public pages display an external Messenger link for visitor support. Signed-in members may optionally add a personal Messenger link to their profile, visible only to active members of the same group.
 
 ---
