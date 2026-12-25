@@ -169,8 +169,8 @@ These interfaces support optional group decision features. Live vote counts are 
 
 | External Service | Direction | Protocol and Auth | Purpose and Failure Handling |
 | :--- | :--- | :--- | :--- |
-| Neon PostgreSQL | Server to Database | Encrypted PostgreSQL connection via environment secret | Stores all 21 application tables, user sessions, and queued background jobs |
+| Neon PostgreSQL | Server to Database | Encrypted PostgreSQL connection via environment secret | Stores all 21 application tables and user sessions |
 | Supabase Storage | Server to Storage | Private object storage API using server-only credentials | Stores versioned task files in a private bucket; issues short-lived signed download links only after server permission checks |
 | Google Sign-In | Browser and Server to Google | OAuth 2.0 flow | Verifies raw email-verified flag before creating or linking accounts; canceled or failed flows redirect to sign-in with an error banner |
-| Email Delivery Service | Worker to Mail Provider | Encrypted SMTP via environment secret | Sends email verification, password reset links, and queued event notifications asynchronously |
+| Email Delivery Service | Server to Mail Provider | Encrypted HTTPS API via environment secret | Sends email verification, password reset links, and event notifications after the web response is sent |
 | Messenger | Browser Outbound | External HTTPS link | Public support link on public pages and optional peer Messenger links visible only to active members of the same group |

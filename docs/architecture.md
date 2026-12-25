@@ -18,22 +18,20 @@ This architecture focuses on three goals:
 
 ## 2. Runtime Topology and External Services
 
-The live system connects four main components over encrypted connections:
+The live system connects three core infrastructure components and external providers over encrypted connections:
 
 - **Web Server on Render:** Runs the Laravel 12 application and serves the React and TypeScript interface through Inertia.js over HTTPS.
-- **Database on Neon:** A managed PostgreSQL database storing user accounts, groups, roles, projects, tasks, file records, requests, notifications, polls, and elections, as well as the background job queue.
+- **Database on Neon:** A managed PostgreSQL database storing user accounts, groups, roles, projects, tasks, file records, requests, notifications, polls, and elections.
 - **Private File Storage on Supabase:** A private storage bucket holding uploaded task files with all public web access disabled. Only the web server communicates with this bucket using private server credentials.
-- **Background Worker on Render:** A separate worker process that polls the database job queue to send email notifications without slowing down page loads.
-- **External Providers:** Google sign-in for verified student authentication, an email delivery service for verification and alerts, and outbound links to Messenger for public support and optional peer contact.
+- **External Providers:** Google sign-in for verified student authentication, an HTTP-based email delivery service for verification and alerts, and outbound links to Messenger for public support and optional peer contact.
 
 ```mermaid
 flowchart LR
     Browser["Student Browser - React and Inertia"] -->|HTTPS| Web["Render Web Service - Laravel 12"]
-    Web -->|SQL, Sessions, and Jobs| Neon[("Neon PostgreSQL Database")]
+    Web -->|SQL and Sessions| Neon[("Neon PostgreSQL Database")]
     Web -->|Private File Storage| Supabase[("Supabase Private Bucket")]
     Web -->|OAuth 2.0| Google["Google Sign-In"]
-    Worker["Render Background Worker"] -->|Polls Job Queue| Neon
-    Worker -->|Sends Emails| Mail["Email Delivery Service"]
+    Web -->|Sends Emails via HTTP API| Mail["Email Delivery Service"]
     Browser -.->|External Support Link| Messenger["Messenger"]
 ```
 
@@ -144,7 +142,7 @@ sequenceDiagram
 ```
 
 ### Notifications
-Important events such as task assignments, due date changes, file uploads, review notes, reopened tasks, clarification answers, and voting updates trigger both an immediate in-app alert and a queued email alert. Queuing emails in PostgreSQL keeps normal web requests fast.
+Important events such as task assignments, due date changes, file uploads, review notes, reopened tasks, clarification answers, and voting updates trigger both an immediate in-app alert and an email alert. Outgoing emails are sent over HTTPS through an email delivery API right after the web response is returned to the browser, keeping page loads fast without requiring a dedicated background worker or keeping the Neon database awake with continuous queue polling.
 
 ### Google Sign-In and Messenger Links
 - **Google Sign-In:** The server explicitly checks the verified email flag in the raw identity payload returned by Google before automatically linking an existing Scola account or creating a new verified profile. Canceled or failed sign-ins redirect back to the login screen with a clear error message.
@@ -166,5 +164,4 @@ Important events such as task assignments, due date changes, file uploads, revie
 
 ### Deployment on Render
 - **Web Service:** Built from a multi-stage container that compiles frontend assets first and then serves the Laravel application with database migrations applied on release.
-- **Background Worker:** Runs the queue worker continuously to process outgoing email notifications.
-- **Environment Secrets:** Database connection strings, private storage keys, Google sign-in credentials, email settings, and application encryption keys are stored strictly in Render environment variables and never committed to Git.
+- **Environment Secrets:** Database connection strings, private storage keys, Google sign-in credentials, email API settings, and application encryption keys are stored strictly in Render environment variables and never committed to Git.
