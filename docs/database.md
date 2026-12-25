@@ -64,48 +64,305 @@ erDiagram
 
 ## 3. Identity and Groups - 7 Tables
 
-- **Users:** Stores each student account, including full name, school email address, email verification timestamp, password hash, optional Google sign-in identifier, and optional personal Messenger link.
-- **Groups:** Stores each student group's name and links to the single current Group Leader in Users.
-- **Group Members:** Connects Users to Groups. A unique database rule on each user and group pair prevents duplicate joins, allowing groups to grow beyond 5 members as needed.
-- **Group Invitations:** Belongs to a group and stores unique, expiring invite codes and links.
-- **Group Roles:** Belongs to a group and stores custom functional roles created by the Group Leader, such as Frontend, Backend, or Research. Each role name is unique within its group and may link to at most one Role Leader in Users.
-- **Group Role Members:** Connects Users to Group Roles with a unique rule per role and user so members, including the Group Leader, can hold zero, one, or multiple roles.
-- **Role Assignments:** Tracks member role assignments inside each group for audit and history.
+### users
+Stores student accounts and sign-in credentials.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique user identifier |
+| name | short text | required | Student full name |
+| email | short text | required, unique | School email address |
+| email_verified_at | timestamp | nullable | Time email was verified |
+| password | short text | nullable | One-way hashed password, null for Google-only sign-in |
+| google_id | short text | nullable, unique | Verified Google account identifier |
+| messenger_url | short text | nullable | Optional personal Messenger link |
+| created_at | timestamp | required | Record creation time |
+| updated_at | timestamp | required | Last update time |
+
+### groups
+Stores student project groups with flexible membership beyond 5 students.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique group identifier |
+| name | short text | required | Group display name |
+| creator_user_id | big integer | required, foreign key to users, restrict delete | Original group creator |
+| leader_user_id | big integer | required, foreign key to users, restrict delete | Current single Group Leader |
+| created_at | timestamp | required | Record creation time |
+| updated_at | timestamp | required | Last update time |
+
+### group_members
+Connects users to groups with one membership record per user per group.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique membership identifier |
+| group_id | big integer | required, foreign key to groups, cascade delete | Target group |
+| user_id | big integer | required, foreign key to users, cascade delete | Member account |
+| created_at | timestamp | required | Join timestamp |
+| updated_at | timestamp | required | Last update time |
+
+Unique constraint on group_id and user_id prevents duplicate joins.
+
+### group_invitations
+Stores expiring invite codes and links for joining a group.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique invitation identifier |
+| group_id | big integer | required, foreign key to groups, cascade delete | Target group |
+| code | short text | required, unique | Shareable join code |
+| expires_at | timestamp | required | Expiration deadline |
+| created_at | timestamp | required | Creation time |
+| updated_at | timestamp | required | Last update time |
+
+### group_roles
+Stores custom functional roles created by the Group Leader inside a group.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique role identifier |
+| group_id | big integer | required, foreign key to groups, cascade delete | Owning group |
+| name | short text | required | Role name such as Frontend or Backend |
+| leader_user_id | big integer | nullable, foreign key to users, set null on delete | Optional Role Leader |
+| created_at | timestamp | required | Creation time |
+| updated_at | timestamp | required | Last update time |
+
+Unique constraint on group_id and name prevents duplicate role names in the same group.
+
+### group_role_members
+Connects users to custom group roles so members can hold multiple roles.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique role membership identifier |
+| role_id | big integer | required, foreign key to group_roles, cascade delete | Target custom role |
+| user_id | big integer | required, foreign key to users, cascade delete | Assigned member |
+| created_at | timestamp | required | Assignment time |
+| updated_at | timestamp | required | Last update time |
+
+Unique constraint on role_id and user_id prevents duplicate role membership.
+
+### role_assignments
+Tracks high-level leadership and membership role history inside each group.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique history identifier |
+| group_id | big integer | required, foreign key to groups, cascade delete | Target group |
+| user_id | big integer | required, foreign key to users, cascade delete | Target user |
+| role_name | short text | required | Assigned role label |
+| created_at | timestamp | required | Assignment time |
+| updated_at | timestamp | required | Last update time |
 
 ---
 
 ## 4. Projects and Tasks - 5 Tables
 
-- **Projects:** Belongs to a group and stores project title, description, target deadline, and active or archived status.
-- **Tasks:** Belongs to a project and stores title, description, priority, four-state workflow status, and optional due date. Each task may optionally link to one Group Role and one Assigned Reviewer in Users.
-- **Task Assignments:** Connects each task to at most one assigned member in Users.
-- **Task Submissions:** Belongs to a task and uploader in Users. Stores version number, original file name, file type, file size in bytes, and private storage path so every revision stays preserved.
-- **Task Feedback:** Belongs to a task and author in Users. Records review notes, change requests, approvals, and required written reasons when reopening a completed task.
+### projects
+Stores project containers inside a group.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique project identifier |
+| group_id | big integer | required, foreign key to groups, cascade delete | Owning group |
+| title | short text | required | Project title |
+| description | long text | nullable | Project summary |
+| target_deadline | date | nullable | Target completion date |
+| status | short text | required, default active | Active or archived state |
+| created_at | timestamp | required | Creation time |
+| updated_at | timestamp | required | Last update time |
+
+### tasks
+Stores single-person work items inside a project.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique task identifier |
+| project_id | big integer | required, foreign key to projects, cascade delete | Parent project |
+| role_id | big integer | nullable, foreign key to group_roles, set null on delete | Optional custom group role |
+| reviewer_user_id | big integer | nullable, foreign key to users, set null on delete | Optional per-task Assigned Reviewer |
+| title | short text | required | Task title |
+| description | long text | nullable | Task instructions |
+| priority | short text | required, default medium | Low, medium, high, or urgent |
+| status | short text | required, default todo | To Do, In Progress, For Review, or Completed |
+| due_at | timestamp | nullable | Optional due date and time |
+| created_at | timestamp | required | Creation time |
+| updated_at | timestamp | required | Last update time |
+
+### task_assignments
+Connects each task to at most one assigned member at a time.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique assignment identifier |
+| task_id | big integer | required, unique, foreign key to tasks, cascade delete | Target task |
+| user_id | big integer | required, foreign key to users, cascade delete | Assigned member |
+| created_at | timestamp | required | Assignment time |
+| updated_at | timestamp | required | Last update time |
+
+### task_submissions
+Stores versioned file metadata pointing to private storage.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique submission identifier |
+| task_id | big integer | required, foreign key to tasks, cascade delete | Target task |
+| user_id | big integer | required, foreign key to users, cascade delete | Uploading assignee |
+| version | integer | required | Revision number starting at 1 |
+| original_name | short text | required | Original uploaded file name |
+| mime_type | short text | required | Verified file MIME type |
+| size_bytes | big integer | required | File size up to 10 MB |
+| storage_path | short text | required | Unique private bucket path |
+| created_at | timestamp | required | Upload time |
+| updated_at | timestamp | required | Last update time |
+
+### task_feedback
+Stores review notes, change requests, approvals, and reopening reasons.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique feedback identifier |
+| task_id | big integer | required, foreign key to tasks, cascade delete | Target task |
+| user_id | big integer | required, foreign key to users, cascade delete | Reviewer or leader author |
+| action_type | short text | required | Note, approve, request changes, or reopen |
+| body | long text | required | Written feedback or reopening reason |
+| created_at | timestamp | required | Feedback time |
+| updated_at | timestamp | required | Last update time |
 
 ---
 
 ## 5. Requests and Alerts - 3 Tables
 
-- **Deadline Extension Requests:** Belongs to a task and requesting member in Users. Stores the proposed new due date, required written reason, pending or decided status, and the approving Group Leader or Role Leader.
-- **Task Clarification Requests:** Belongs to a task and asking member in Users. Stores the clarification question, optional answer text, and the answering Group Leader or Role Leader.
-- **Notifications:** Belongs to a recipient in Users. Stores alert category, message details, read timestamp, and email delivery tracking.
+### deadline_extension_requests
+Stores member requests to move a task due date.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique request identifier |
+| task_id | big integer | required, foreign key to tasks, cascade delete | Target task |
+| user_id | big integer | required, foreign key to users, cascade delete | Requesting assignee |
+| proposed_due_at | timestamp | required | Requested new due date |
+| reason | long text | required | Written justification |
+| status | short text | required, default pending | Pending, approved, or rejected |
+| decided_by | big integer | nullable, foreign key to users, set null on delete | Approving or rejecting leader |
+| created_at | timestamp | required | Request time |
+| updated_at | timestamp | required | Decision time |
+
+### task_clarification_requests
+Stores member questions and leader answers on a task.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique clarification identifier |
+| task_id | big integer | required, foreign key to tasks, cascade delete | Target task |
+| user_id | big integer | required, foreign key to users, cascade delete | Asking assignee |
+| question | long text | required | Clarification question |
+| answer | long text | nullable | Leader response |
+| answered_by | big integer | nullable, foreign key to users, set null on delete | Answering leader |
+| created_at | timestamp | required | Question time |
+| updated_at | timestamp | required | Answer time |
+
+### notifications
+Stores in-app alerts and read tracking per user.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | short text | primary key | Unique notification identifier |
+| user_id | big integer | required, foreign key to users, cascade delete | Recipient user |
+| type | short text | required | Alert event category |
+| data | long text | required | Structured alert payload |
+| read_at | timestamp | nullable | Time user read the alert |
+| created_at | timestamp | required | Alert creation time |
+| updated_at | timestamp | required | Last update time |
 
 ---
 
 ## 6. Optional Decisions - 6 Tables
 
-- **Polls:** Belongs to a group and stores the poll question, majority or unanimous agreement rule, and closing timestamp.
-- **Poll Options:** Belongs to a poll and stores each selectable choice label.
-- **Poll Votes:** Links a poll, chosen option, and voter in Users. A unique rule on each poll and voter pair enforces one final vote per member.
-- **Elections:** Belongs to a group and tracks leader election stage and closing timestamp.
-- **Election Candidates:** Links an election and nominated user, storing whether the nominee has confirmed consent to appear on the ballot.
-- **Election Votes:** Links an election, chosen candidate, and voter in Users. A unique rule on each election and voter pair enforces one final vote per voter.
+### polls
+Stores secret-ballot group polls.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique poll identifier |
+| group_id | big integer | required, foreign key to groups, cascade delete | Owning group |
+| question | short text | required | Poll question |
+| rule | short text | required, default majority | Majority or unanimous agreement rule |
+| closes_at | timestamp | required | Voting deadline |
+| created_at | timestamp | required | Creation time |
+| updated_at | timestamp | required | Last update time |
+
+### poll_options
+Stores answer choices for each poll.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique option identifier |
+| poll_id | big integer | required, foreign key to polls, cascade delete | Parent poll |
+| label | short text | required | Choice text |
+| created_at | timestamp | required | Creation time |
+| updated_at | timestamp | required | Last update time |
+
+### poll_votes
+Records one final secret vote per member per poll.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique vote identifier |
+| poll_id | big integer | required, foreign key to polls, cascade delete | Target poll |
+| poll_option_id | big integer | required, foreign key to poll_options, cascade delete | Selected option |
+| user_id | big integer | required, foreign key to users, cascade delete | Voting member |
+| created_at | timestamp | required | Vote time |
+| updated_at | timestamp | required | Last update time |
+
+Unique constraint on poll_id and user_id enforces one vote per member.
+
+### elections
+Stores willing-candidate Group Leader elections.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique election identifier |
+| group_id | big integer | required, foreign key to groups, cascade delete | Owning group |
+| status | short text | required, default nominating | Nominating, open, closed, or accepted |
+| closes_at | timestamp | required | Voting deadline |
+| created_at | timestamp | required | Creation time |
+| updated_at | timestamp | required | Last update time |
+
+### election_candidates
+Tracks nominated candidates and their consent to appear on the ballot.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique candidate identifier |
+| election_id | big integer | required, foreign key to elections, cascade delete | Parent election |
+| user_id | big integer | required, foreign key to users, cascade delete | Nominated member |
+| consented | boolean | required, default false | Candidate consent flag |
+| created_at | timestamp | required | Nomination time |
+| updated_at | timestamp | required | Last update time |
+
+Unique constraint on election_id and user_id prevents duplicate nominations in the same election.
+
+### election_votes
+Records one final secret vote per voter per election.
+
+| Column | Data Type | Rules | Purpose |
+| :--- | :--- | :--- | :--- |
+| id | big integer | primary key | Unique vote identifier |
+| election_id | big integer | required, foreign key to elections, cascade delete | Target election |
+| candidate_id | big integer | required, foreign key to election_candidates, cascade delete | Selected candidate |
+| voter_user_id | big integer | required, foreign key to users, cascade delete | Voting member |
+| created_at | timestamp | required | Vote time |
+| updated_at | timestamp | required | Last update time |
+
+Unique constraint on election_id and voter_user_id enforces one vote per voter.
 
 ---
 
 ## 7. Data Integrity and Deletion Rules
 
-- **Deleting a Group Role:** Clears the role link on matching tasks rather than deleting those tasks, converting them into general group tasks managed by the Group Leader.
-- **Removing a Member or Role Leader:** Clears any Role Leader designation held by that member, returns their unfinished tasks to unassigned, and preserves all past file submissions and feedback notes.
+- **Deleting a Group Role:** Sets role_id on matching tasks to null rather than deleting those tasks, converting them into general group tasks managed by the Group Leader.
+- **Removing a Member or Role Leader:** Clears any Role Leader designation held by that member, removes their unfinished task assignments, and preserves all past file submissions and feedback notes.
 - **Removing a Group Leader:** Blocked while other members remain in the group; the Group Leader must transfer leadership first or be the last remaining member.
-- **Secret Ballots:** Live vote counts in Poll Votes and Election Votes are never queried or exposed to the browser while voting is open.
+- **Secret Ballots:** Live vote counts in poll_votes and election_votes are never queried or exposed to the browser while voting is open.
