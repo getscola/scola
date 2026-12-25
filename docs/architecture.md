@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-Scola is a web application built for student project groups of any size, including groups with more than 5 students. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
+Scola is a web application built for student project groups of 1 or more members with no upper limit. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
 
 This architecture focuses on three goals:
 - **Strict Server-Side Privacy:** Every task visibility check and role boundary is enforced on the server before any data is sent to the browser.
@@ -90,7 +90,7 @@ flowchart TD
 - **Requests:** Only the Group Leader or the task's Role Leader can approve or reject deadline extensions and answer clarification questions. A Role Leader cannot approve extensions or answer clarifications for their own assigned task.
 - **Role-Scoped Assignment:** When assigning a task tagged with a custom role, the server verifies that the chosen member actually belongs to that role.
 - **Unassigned Task Privacy:** Tasks without an assignee are visible only to the Group Leader and that task's Role Leader, never to regular Group Members.
-- **Anti-Enumeration Responses:** Groups, projects, tasks, and file submissions use opaque unique identifiers, and unauthorized direct links return a not-found error with zero leaked metadata.
+- **Anti-Enumeration Responses:** Groups, projects, tasks, and file submissions expose time-ordered opaque universally unique identifiers in web links rather than sequential numeric database keys, and unauthorized direct links return a not-found error with zero leaked metadata.
 - **Polls and Elections:** Any active Group Member can create a secret-ballot poll, only the poll creator or Group Leader can close or cancel it early, and live vote counts stay hidden until voting closes.
 - **Minimal Shared Data:** Global page data shared across all screens includes only the signed-in user's basic profile, unread alert count, and their own group memberships, never peer task counts or progress bars.
 
@@ -107,7 +107,7 @@ The database schema on Neon PostgreSQL spans 21 linked tables across four areas:
 
 ### Atomic Transactions
 - **Joining a Group:** The server validates the invite link or code and adds the member inside a transaction, preventing duplicate joins.
-- **Leaving or Removing a Member:** The server clears any Role Leader status held by the departing user, returns their unfinished tasks to unassigned, preserves all past file uploads and review notes, and sends alerts. A Group Leader cannot leave unless they are the last member or transfer leadership first.
+- **Leaving or Removing a Member:** The server clears any Role Leader status held by the departing user, clears their reviewer assignments on tasks, returns their unfinished tasks to unassigned, preserves all past file uploads and review notes, and sends alerts. A Group Leader cannot leave unless they are the last member or transfer leadership first.
 - **Leadership Elections:** Group leadership transfers only after the elected winner explicitly accepts the result.
 
 ---
@@ -116,8 +116,8 @@ The database schema on Neon PostgreSQL spans 21 linked tables across four areas:
 
 ### Private File Storage
 - **Upload Rules:** Assignees can upload up to 5 files per submission, with a maximum size of 10 MB per file, restricted to approved document, image, and archive formats. File types and sizes are validated on the server before saving.
-- **Private Storage Path:** Each uploaded file is stored under a unique system-generated identifier in the private Supabase bucket, while its original file name, version number, and size are saved in PostgreSQL. Past versions are preserved across revisions.
-- **Authorized Downloads:** Download requests pass through the server, which checks task view permissions before streaming the file or issuing a short-lived signed download link. Permanent public URLs are never exposed.
+- **Private Storage Path:** The server connects to the private Supabase bucket using path-style object storage requests with server-only service credentials so the server acts as the single authorization gate. Each uploaded file is stored under a unique system-generated identifier, while its original file name, shared batch version number, and size are saved in PostgreSQL. All files in a single upload share the same incremented version number, and past versions are preserved across revisions.
+- **Authorized Downloads:** Download requests pass through the server, which checks task view permissions before issuing a short-lived signed download link with attachment headers so files download directly from private storage without slowing down the web server. Permanent public links are never exposed.
 
 ```mermaid
 sequenceDiagram
@@ -139,15 +139,16 @@ sequenceDiagram
     User->>Browser: Request file download
     Browser->>Server: Send download request
     Server->>Server: Verify task view permission
-    Server->>Storage: Fetch private file stream
-    Server-->>User: Stream file as attachment
+    Server->>Storage: Request short-lived signed download link
+    Server-->>Browser: Redirect to signed download link
+    Browser->>Storage: Download file as attachment
 ```
 
 ### Notifications
 Important events such as task assignments, due date changes, file uploads, review notes, reopened tasks, clarification answers, and voting updates trigger both an immediate in-app alert and a queued email alert. Queuing emails in PostgreSQL keeps normal web requests fast.
 
 ### Google Sign-In and Messenger Links
-- **Google Sign-In:** Only verified Google email addresses can automatically link to an existing Scola account or create a new verified profile. Canceled or failed sign-ins redirect back to the login screen with a clear error message.
+- **Google Sign-In:** The server explicitly checks the verified email flag in the raw identity payload returned by Google before automatically linking an existing Scola account or creating a new verified profile. Canceled or failed sign-ins redirect back to the login screen with a clear error message.
 - **Messenger Links:** Public pages display an external Messenger link for visitor support. Signed-in members may optionally add a personal Messenger link to their profile, visible only to active members of the same group.
 
 ---
@@ -157,7 +158,7 @@ Important events such as task assignments, due date changes, file uploads, revie
 ### Error Handling
 - **Validation Errors:** Invalid form inputs return structured field-level error messages directly to the React form.
 - **Business Rule Errors:** Rule violations such as a full group, a leader leaving without transferring leadership, or an invalid task status change return a clean banner message rather than a server crash page.
-- **Access and Missing Pages:** Unauthorized requests and missing pages display a clean shared error screen without revealing whether a private task or group exists.
+- **Access and Missing Pages:** Unauthorized requests and missing pages display a clean shared error screen without revealing whether a private task or group exists. The server exception handler explicitly attaches shared layout data such as the signed-in user profile, unread alert count, and group memberships to these error pages because unmatched routes bypass normal page middleware.
 
 ### Testing Strategy
 - **Privacy and Permission Tests:** Automated tests verify that every role receives an access-denied response on unauthorized task links and file downloads, and that peer task data is never included in page data.

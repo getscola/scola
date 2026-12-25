@@ -16,7 +16,7 @@ Because Scola is a unified web application using server-driven page rendering ra
 - **Form and Action Submissions:** State-changing routes validate inputs on the server, execute atomic updates, and return a redirect to the destination page with a status banner message.
 - **Validation Failures:** Invalid form inputs redirect back to the previous page with structured field-level error messages keyed by input field name.
 - **Business Rule Failures:** Denied state transitions such as joining an archived group or leaving as the last leader without transferring ownership return a clean banner error message.
-- **Strict Privacy and Opaque Links:** Groups, projects, tasks, and file submissions use opaque public identifiers in all web addresses. Unauthorized access to a private group, task, or file returns a generic not-found page with zero leaked titles, counts, or member names.
+- **Strict Privacy and Opaque Links:** Groups, projects, tasks, and file submissions use opaque public identifiers in all web addresses, while secondary resource parameters such as invites, roles, requests, notifications, polls, and elections use internal identifiers protected by server-side group and task authorization checks. Unauthorized access to a private group, task, or file returns a generic not-found page with zero leaked titles, counts, or member names.
 
 ---
 
@@ -83,8 +83,8 @@ Every rendered page and shared error page receives a common baseline data object
 | GET /invites/{code} | Signed-in or Guest | Invite code | If signed-in, validates invite and joins or shows join confirmation; if guest, prompts sign-in then resumes join |
 | POST /groups/{group}/invites | Group Leader | Optional expiration hours | Generates unique invite code and shareable link; redirects back with invite details |
 | DELETE /groups/{group}/invites/{invite} | Group Leader | None | Revokes invite code immediately and redirects back |
-| POST /groups/{group}/leave | Active Member | None | Requires Group Leader to transfer leadership first unless last remaining member, which archives the group and revokes invites; unassigns unfinished tasks and redirects to groups list |
-| DELETE /groups/{group}/members/{member} | Group Leader | None | Removes member, clears any Role Leader status, unassigns their unfinished tasks while preserving past files and notes, and redirects back |
+| POST /groups/{group}/leave | Active Member | None | Requires Group Leader to transfer leadership first unless last remaining member, which archives the group and revokes invites; clears reviewer assignments, unassigns unfinished tasks, and redirects to groups list |
+| DELETE /groups/{group}/members/{member} | Group Leader | None | Removes member, clears any Role Leader status and reviewer assignments, unassigns their unfinished tasks while preserving past files and notes, and redirects back |
 | POST /groups/{group}/transfer-leadership | Group Leader | Target member identifier | Atomically transfers Group Leader role to an active member and logs role history |
 
 ### Group Settings and Custom Role Management
@@ -122,20 +122,20 @@ Every task board and task detail route enforces strict server-side visibility. A
 | POST /groups/{group}/tasks | Group Leader or Role Leader | Project identifier, optional role identifier, title, optional description, single assignee identifier, optional reviewer identifier, priority, optional due date | Role Leaders may only create tasks for roles they lead; role-tagged tasks require assignee to hold that role; reviewer must differ from assignee; triggers assignment alert |
 | GET /groups/{group}/tasks/{task} | Permitted Task Viewer | None | Renders Task Details with task fields, submission versions, feedback timeline, extension requests, clarification thread, and allowed action flags; unauthorized viewers receive not-found |
 | PATCH /groups/{group}/tasks/{task} | Group Leader or that Role Leader | Title, description, role, assignee, reviewer, priority, due date | Updates task metadata; triggers assignment or due-date alert if changed |
-| PATCH /groups/{group}/tasks/{task}/status | Assignee, Reviewer, Role Leader, or Group Leader | Target status | Assignees may move To Do to In Progress or For Review; only Group Leader, task Role Leader, or Assigned Reviewer may move For Review to Completed or back to In Progress |
+| PATCH /groups/{group}/tasks/{task}/status | Assignee, Reviewer, Role Leader, or Group Leader | Target status | Assignees may move To Do to In Progress or For Review; only Group Leader, task Role Leader, or Assigned Reviewer may move For Review to Completed or back to In Progress; Role Leaders cannot review their own assigned tasks, and Group Leaders can self-approve only when no Assigned Reviewer is set |
 
 ### Submissions and Private File Downloads
 
 | Method and Path | Allowed Actor | Request Inputs | Response Behavior and Data |
 | :--- | :--- | :--- | :--- |
-| POST /groups/{group}/tasks/{task}/submissions | Task Assignee | Up to 5 files, max 10 MB each | Validates approved formats including PDF, Word, PowerPoint, Excel, text, Markdown, PNG, JPG, and ZIP; stores files in private storage, increments version number, alerts reviewer and leaders |
+| POST /groups/{group}/tasks/{task}/submissions | Task Assignee | Up to 5 files, max 10 MB each | Validates approved formats including PDF, Word, PowerPoint, Excel, text, Markdown, PNG, JPG, and ZIP; stores files in private storage under one shared incremented version number for the batch, alerts reviewer and leaders |
 | GET /groups/{group}/submissions/{submission}/download | Permitted Task Viewer | None | Verifies task view permission; generates a short-lived signed attachment download URL and redirects browser to storage |
 
 ### Review Feedback, Extensions, and Clarifications
 
 | Method and Path | Allowed Actor | Request Inputs | Response Behavior and Data |
 | :--- | :--- | :--- | :--- |
-| POST /groups/{group}/tasks/{task}/feedback | Group Leader, task Role Leader, or Assigned Reviewer | Action type and written body | Supports note, approve, request changes, or reopen; reopening a Completed task requires a written reason, moves status to In Progress, and alerts assignee |
+| POST /groups/{group}/tasks/{task}/feedback | Group Leader, task Role Leader, or Assigned Reviewer | Action type and written body | Supports note, approve, request changes, or reopen; Role Leaders cannot review or reopen their own assigned tasks, and Group Leaders can self-approve only when no Assigned Reviewer is set; reopening a Completed task requires a written reason, moves status to In Progress, and alerts assignee |
 | POST /groups/{group}/tasks/{task}/extensions | Task Assignee | Proposed new due date, required reason | Creates pending deadline extension request and alerts leaders |
 | POST /groups/{group}/extensions/{extension}/decide | Group Leader or task Role Leader | Decision status | Approving updates the task due date; rejecting keeps the existing due date; alerts requesting assignee |
 | POST /groups/{group}/tasks/{task}/clarifications | Task Assignee | Question text | Posts clarification question on task timeline and alerts leaders |
@@ -151,13 +151,17 @@ These interfaces support optional group decision features. Live vote counts are 
 | :--- | :--- | :--- | :--- |
 | GET /groups/{group}/polls | Active Member | None | Renders group polls; shows open polls without vote counts and closed polls with final counts and agreement outcome |
 | POST /groups/{group}/polls | Authorized Member | Question, 2 or more options, agreement rule, closing time | Creates secret-ballot poll and alerts group members |
-| POST /groups/{group}/polls/{poll}/vote | Eligible Member | Selected option identifier | Enforces one final vote per member per poll; rejects votes after closing time |
+| POST /groups/{group}/polls/{poll}/vote | Eligible Member | Selected option identifier | Enforces one final vote per member per poll; rejects votes after closing time or when closed or cancelled |
+| POST /groups/{group}/polls/{poll}/close | Poll Creator or Group Leader | None | Closes an open poll early, records closing time, and reveals final results |
+| POST /groups/{group}/polls/{poll}/cancel | Poll Creator or Group Leader | None | Cancels an open poll early without publishing vote results |
 | GET /groups/{group}/elections | Active Member | None | Renders leader elections with candidate consent status; hides live tallies until closed |
-| POST /groups/{group}/elections | Active Member or Leader | Closing time | Starts a willing-candidate leader election |
+| POST /groups/{group}/elections | Active Member or Leader | Closing time | Starts a willing-candidate leader election in nominating state |
 | POST /groups/{group}/elections/{election}/nominate | Active Member | Candidate member identifier | Records nomination requiring candidate consent before ballot placement |
 | POST /groups/{group}/elections/{election}/consent | Nominated Candidate | Consent flag | Confirms or declines ballot appearance |
+| POST /groups/{group}/elections/{election}/open | Election Creator or Group Leader | None | Opens secret-ballot voting for consented candidates |
 | POST /groups/{group}/elections/{election}/vote | Active Member | Candidate identifier | Enforces one final vote per voter per election while open |
-| POST /groups/{group}/elections/{election}/respond | Election Winner | Accept or decline decision | Accepting transfers Group Leader role atomically; declining leaves leadership unchanged and prompts a new election |
+| POST /groups/{group}/elections/{election}/close | Election Creator or Group Leader | None | Closes voting early, tallies secret votes, records winner if no tie, and alerts winner |
+| POST /groups/{group}/elections/{election}/respond | Election Winner | Accept or decline decision | Accepting marks election accepted and transfers Group Leader role atomically; declining marks election declined, leaves leadership unchanged, and prompts a new election |
 | GET /groups/{group}/wheel | Active Member | None | Renders optional Spin-the-Wheel casual tiebreaker page with zero impact on formal polls or elections |
 
 ---

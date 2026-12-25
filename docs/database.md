@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-Scola uses 21 linked relational tables organized across four functional areas: identity and groups, projects and tasks, requests and alerts, and optional group decisions. Every table enforces foreign key integrity and strict uniqueness rules at the database level so privacy, membership uniqueness, and secret-ballot voting cannot be bypassed.
+Scola uses 21 linked relational domain tables organized across four functional areas: identity and groups, projects and tasks, requests and alerts, and optional group decisions. Alongside these 21 domain tables, the database also stores standard framework support tables for user sessions, password reset tokens, background job queues, and failed job records. Every table enforces foreign key integrity and strict uniqueness rules at the database level so privacy, membership uniqueness, and secret-ballot voting cannot be bypassed.
 
 For how the server enforces task privacy, transactions, and private file storage on top of this schema, see the [Scola System Architecture](architecture.md).
 
@@ -80,14 +80,16 @@ Stores student accounts and sign-in credentials.
 | updated_at | timestamp | required | Last update time |
 
 ### groups
-Stores student project groups with flexible membership beyond 5 students.
+Stores student project groups with flexible membership of 1 or more active members and no upper limit.
 
 | Column | Data Type | Rules | Purpose |
 | :--- | :--- | :--- | :--- |
-| id | big integer | primary key | Unique group identifier |
+| id | big integer | primary key | Internal unique group identifier |
+| public_id | short text | required, unique | Opaque universally unique identifier used in web links |
 | name | short text | required | Group display name |
 | creator_user_id | big integer | required, foreign key to users, restrict delete | Original group creator |
 | leader_user_id | big integer | required, foreign key to users, restrict delete | Current single Group Leader |
+| archived_at | timestamp | nullable | Time the group was archived when the last member left |
 | created_at | timestamp | required | Record creation time |
 | updated_at | timestamp | required | Last update time |
 
@@ -113,6 +115,7 @@ Stores expiring invite codes and links for joining a group.
 | group_id | big integer | required, foreign key to groups, cascade delete | Target group |
 | code | short text | required, unique | Shareable join code |
 | expires_at | timestamp | required | Expiration deadline |
+| revoked_at | timestamp | nullable | Time the invite was invalidated or revoked |
 | created_at | timestamp | required | Creation time |
 | updated_at | timestamp | required | Last update time |
 
@@ -164,7 +167,8 @@ Stores project containers inside a group.
 
 | Column | Data Type | Rules | Purpose |
 | :--- | :--- | :--- | :--- |
-| id | big integer | primary key | Unique project identifier |
+| id | big integer | primary key | Internal unique project identifier |
+| public_id | short text | required, unique | Opaque universally unique identifier used in web links |
 | group_id | big integer | required, foreign key to groups, cascade delete | Owning group |
 | title | short text | required | Project title |
 | description | long text | nullable | Project summary |
@@ -178,7 +182,8 @@ Stores single-person work items inside a project.
 
 | Column | Data Type | Rules | Purpose |
 | :--- | :--- | :--- | :--- |
-| id | big integer | primary key | Unique task identifier |
+| id | big integer | primary key | Internal unique task identifier |
+| public_id | short text | required, unique | Opaque universally unique identifier used in web links |
 | project_id | big integer | required, foreign key to projects, cascade delete | Parent project |
 | role_id | big integer | nullable, foreign key to group_roles, set null on delete | Optional custom group role |
 | reviewer_user_id | big integer | nullable, foreign key to users, set null on delete | Optional per-task Assigned Reviewer |
@@ -206,10 +211,11 @@ Stores versioned file metadata pointing to private storage.
 
 | Column | Data Type | Rules | Purpose |
 | :--- | :--- | :--- | :--- |
-| id | big integer | primary key | Unique submission identifier |
+| id | big integer | primary key | Internal unique submission identifier |
+| public_id | short text | required, unique | Opaque universally unique identifier used in download links |
 | task_id | big integer | required, foreign key to tasks, cascade delete | Target task |
 | user_id | big integer | required, foreign key to users, cascade delete | Uploading assignee |
-| version | integer | required | Revision number starting at 1 |
+| version | integer | required | Revision batch number starting at 1; all files uploaded in the same submission share the same version |
 | original_name | short text | required | Original uploaded file name |
 | mime_type | short text | required | Verified file MIME type |
 | size_bytes | big integer | required | File size up to 10 MB |
@@ -264,13 +270,14 @@ Stores member questions and leader answers on a task.
 | updated_at | timestamp | required | Answer time |
 
 ### notifications
-Stores in-app alerts and read tracking per user.
+Stores in-app alerts and read tracking per user using standard framework polymorphic notification columns.
 
 | Column | Data Type | Rules | Purpose |
 | :--- | :--- | :--- | :--- |
 | id | short text | primary key | Unique notification identifier |
-| user_id | big integer | required, foreign key to users, cascade delete | Recipient user |
 | type | short text | required | Alert event category |
+| notifiable_type | short text | required | Target recipient model type |
+| notifiable_id | big integer | required | Target recipient identifier |
 | data | long text | required | Structured alert payload |
 | read_at | timestamp | nullable | Time user read the alert |
 | created_at | timestamp | required | Alert creation time |
@@ -287,9 +294,12 @@ Stores secret-ballot group polls.
 | :--- | :--- | :--- | :--- |
 | id | big integer | primary key | Unique poll identifier |
 | group_id | big integer | required, foreign key to groups, cascade delete | Owning group |
+| created_by | big integer | required, foreign key to users, cascade delete | Member who created the poll |
 | question | short text | required | Poll question |
 | rule | short text | required, default majority | Majority or unanimous agreement rule |
+| status | short text | required, default open | Open, closed, or cancelled state |
 | closes_at | timestamp | required | Voting deadline |
+| closed_at | timestamp | nullable | Time voting ended early or at deadline |
 | created_at | timestamp | required | Creation time |
 | updated_at | timestamp | required | Last update time |
 
@@ -325,7 +335,9 @@ Stores willing-candidate Group Leader elections.
 | :--- | :--- | :--- | :--- |
 | id | big integer | primary key | Unique election identifier |
 | group_id | big integer | required, foreign key to groups, cascade delete | Owning group |
-| status | short text | required, default nominating | Nominating, open, closed, or accepted |
+| created_by | big integer | required, foreign key to users, cascade delete | Member or leader who started the election |
+| winner_user_id | big integer | nullable, foreign key to users, set null on delete | Winning candidate awaiting acceptance or accepted |
+| status | short text | required, default nominating | Nominating, open, closed, accepted, or declined |
 | closes_at | timestamp | required | Voting deadline |
 | created_at | timestamp | required | Creation time |
 | updated_at | timestamp | required | Last update time |
@@ -363,6 +375,6 @@ Unique constraint on election_id and voter_user_id enforces one vote per voter.
 ## 7. Data Integrity and Deletion Rules
 
 - **Deleting a Group Role:** Sets role_id on matching tasks to null rather than deleting those tasks, converting them into general group tasks managed by the Group Leader.
-- **Removing a Member or Role Leader:** Clears any Role Leader designation held by that member, removes their unfinished task assignments, and preserves all past file submissions and feedback notes.
+- **Removing a Member or Role Leader:** Clears any Role Leader designation held by that member, clears their reviewer assignments on tasks, removes their unfinished task assignments, and preserves all past file submissions and feedback notes.
 - **Removing a Group Leader:** Blocked while other members remain in the group; the Group Leader must transfer leadership first or be the last remaining member.
 - **Secret Ballots:** Live vote counts in poll_votes and election_votes are never queried or exposed to the browser while voting is open.
