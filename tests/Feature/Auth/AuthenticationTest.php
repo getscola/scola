@@ -42,3 +42,26 @@ test('users can logout', function () {
     $this->assertGuest();
     $response->assertRedirect('/');
 });
+
+test('google-only user with null password cannot authenticate via password form', function () {
+    $user = User::factory()->create([
+        'password' => null,
+        'google_id' => 'google-only-123',
+    ]);
+
+    $response = $this->post('/login', [
+        'email' => $user->email,
+        'password' => 'Password1',
+    ]);
+
+    $response->assertSessionHasErrors('email');
+    $this->assertGuest();
+});
+
+test('logout invalidates session and blocks subsequent dashboard access', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/logout')->assertRedirect('/');
+    $this->assertGuest();
+    $this->get('/dashboard')->assertRedirect('/login');
+});

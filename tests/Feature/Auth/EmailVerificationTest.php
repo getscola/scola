@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
@@ -46,4 +47,15 @@ test('email is not verified with invalid hash', function () {
     $this->actingAs($user)->get($verificationUrl);
 
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
+});
+
+test('user model implements MustVerifyEmail and supports google_id with nullable password', function () {
+    $user = User::factory()->unverified()->create([
+        'password' => null,
+        'google_id' => 'google-123',
+    ]);
+
+    expect($user)->toBeInstanceOf(MustVerifyEmail::class)
+        ->and($user->password)->toBeNull()
+        ->and($user->google_id)->toBe('google-123');
 });
