@@ -66,10 +66,11 @@ test('password reset rejects weak passwords', function () {
     Notification::fake();
 
     $user = User::factory()->create();
+    $originalHash = $user->password;
 
     $this->post('/forgot-password', ['email' => $user->email]);
 
-    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user, $originalHash) {
         $response = $this->post('/reset-password', [
             'token' => $notification->token,
             'email' => $user->email,
@@ -78,7 +79,23 @@ test('password reset rejects weak passwords', function () {
         ]);
 
         $response->assertSessionHasErrors('password');
+        expect($user->fresh()->password)->toBe($originalHash);
 
         return true;
     });
+});
+
+test('password reset rejects invalid or expired token', function () {
+    $user = User::factory()->create();
+    $originalHash = $user->password;
+
+    $response = $this->post('/reset-password', [
+        'token' => 'invalid-token',
+        'email' => $user->email,
+        'password' => 'Password1',
+        'password_confirmation' => 'Password1',
+    ]);
+
+    $response->assertSessionHasErrors('email');
+    expect($user->fresh()->password)->toBe($originalHash);
 });

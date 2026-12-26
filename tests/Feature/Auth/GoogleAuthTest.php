@@ -40,12 +40,34 @@ test('google callback creates verified user and authenticates session', function
 
     $response = $this->get(route('auth.google.callback'));
 
-    $this->assertAuthenticated();
+    $user = User::where('email', 'new@school.edu')->firstOrFail();
+
+    $this->assertAuthenticatedAs($user);
     $response->assertRedirect(route('dashboard', absolute: false));
 
-    $user = User::where('email', 'new@school.edu')->firstOrFail();
     expect($user->google_id)->toBe('google-100')
         ->and($user->hasVerifiedEmail())->toBeTrue();
+});
+
+test('google callback links existing email user and authenticates session', function () {
+    $existing = User::factory()->create([
+        'email' => 'existing@school.edu',
+        'google_id' => null,
+    ]);
+
+    $socialiteUser = new SocialiteUser;
+    $socialiteUser->id = 'google-300';
+    $socialiteUser->name = 'Existing Student';
+    $socialiteUser->email = 'existing@school.edu';
+    $socialiteUser->user = ['email_verified' => true];
+
+    fakeGoogleDriver($socialiteUser);
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertAuthenticatedAs($existing);
+    $response->assertRedirect(route('dashboard', absolute: false));
+    expect($existing->fresh()->google_id)->toBe('google-300');
 });
 
 test('google callback redirects to login with error when user cancels', function () {

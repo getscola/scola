@@ -4,6 +4,7 @@ use App\Exceptions\GoogleAuthException;
 use App\Models\User;
 use App\Services\Auth\GoogleAuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Tests\TestCase;
 
@@ -49,10 +50,20 @@ test('returns existing user matched by google_id', function () {
         ->and(User::count())->toBe(1);
 });
 
-test('links google_id to existing unverified email account when google email is verified', function () {
+test('links google_id to existing unverified email account, clears credentials and sessions, when google email is verified', function () {
     $existing = User::factory()->unverified()->create([
         'email' => 'jane@school.edu',
         'google_id' => null,
+        'remember_token' => 'old-remember-token',
+    ]);
+
+    DB::table('sessions')->insert([
+        'id' => 'stale-session-id',
+        'user_id' => $existing->id,
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'PHPUnit',
+        'payload' => 'payload',
+        'last_activity' => time(),
     ]);
 
     $service = new GoogleAuthService;
@@ -60,10 +71,55 @@ test('links google_id to existing unverified email account when google email is 
 
     expect($resolved->id)->toBe($existing->id)
         ->and($resolved->google_id)->toBe('google-uid-1')
-        ->and($resolved->hasVerifiedEmail())->toBeTrue();
+        ->and($resolved->hasVerifiedEmail())->toBeTrue()
+        ->and($resolved->password)->toBeNull()
+        ->and($resolved->remember_token)->not->toBe('old-remember-token')
+        ->and($resolved->remember_token)->not->toBeNull();
+
+    expect(DB::table('sessions')->where('user_id', $existing->id)->exists())->toBeFalse();
 });
 
-test('rejects unverified google email without creating or linking account', function (mixed $verifiedFlag) {
+test('links google_id to existing verified email account and preserves password', function () {
+    $existing = User::factory()->create([
+        'email' => 'jane@school.edu',
+        'google_id' => null,
+    ]);
+    $originalPassword = $existing->password;
+
+    $service = new GoogleAuthService;
+    $resolved = $service->findOrCreateUser(makeSocialiteUser());
+
+    expect($resolved->id)->toBe($existing->id)
+        ->and($resolved->google_id)->toBe('google-uid-1')
+        ->and($resolved->password)->toBe($originalPassword);
+});
+
+test('does not verify email when google_id matches but user email differs from google email', function () {
+    $existing = User::factory()->unverified()->create([
+        'google_id' => 'google-uid-1',
+        'email' => 'different@school.edu',
+    ]);
+
+    $service = new GoogleAuthService;
+    $resolved = $service->findOrCreateUser(makeSocialiteUser(['email' => 'jane@school.edu']));
+
+    expect($resolved->id)->toBe($existing->id)
+        ->and($resolved->hasVerifiedEmail())->toBeFalse();
+});
+
+test('throws when email matches an account already linked to a different google_id', function () {
+    User::factory()->create([
+        'email' => 'jane@school.edu',
+        'google_id' => 'other-google-uid',
+    ]);
+
+    $service = new GoogleAuthService;
+
+    expect(fn () => $service->findOrCreateUser(makeSocialiteUser(['id' => 'google-uid-1'])))
+        ->toThrow(GoogleAuthException::class);
+});
+
+test('rejects unverified google email without creating or linking account', function (array $rawOverrides) {
     User::factory()->create([
         'email' => 'jane@school.edu',
         'google_id' => null,
@@ -71,11 +127,10 @@ test('rejects unverified google email without creating or linking account', func
 
     $service = new GoogleAuthService;
     $socialiteUser = makeSocialiteUser([
-        'raw' => [
+        'raw' => array_merge([
             'sub' => 'google-uid-1',
             'email' => 'jane@school.edu',
-            'email_verified' => $verifiedFlag,
-        ],
+        ], $rawOverrides),
     ]);
 
     expect(fn () => $service->findOrCreateUser($socialiteUser))
@@ -83,7 +138,10 @@ test('rejects unverified google email without creating or linking account', func
 
     expect(User::where('email', 'jane@school.edu')->firstOrFail()->google_id)->toBeNull();
 })->with([
-    'false boolean' => false,
-    'false string' => 'false',
-    'null' => null,
+    'false boolean' => [['email_verified' => false]],
+    'false string' => [['email_verified' => 'false']],
+    'null' => [['email_verified' => null]],
+    'missing key' => [[]],
+    'true string' => [['email_verified' => 'true']],
+    'integer 1' => [['email_verified' => 1]],
 ]);

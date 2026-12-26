@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Throwable;
 
 class GoogleAuthController extends Controller
@@ -43,7 +44,13 @@ class GoogleAuthController extends Controller
             return to_route('login')->withErrors([
                 'google' => $e->getMessage(),
             ]);
-        } catch (Throwable) {
+        } catch (InvalidStateException) {
+            return to_route('login')->withErrors([
+                'google' => 'Unable to complete Google sign-in. Please try again.',
+            ]);
+        } catch (Throwable $e) {
+            report($e);
+
             return to_route('login')->withErrors([
                 'google' => 'Unable to complete Google sign-in. Please try again.',
             ]);

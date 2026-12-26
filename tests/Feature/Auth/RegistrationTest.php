@@ -50,3 +50,18 @@ test('registration rejects weak passwords without letters or numbers or under 8 
     'letters only' => 'abcdefgh',
     'numbers only' => '12345678',
 ]);
+
+test('registration rejects duplicate email', function () {
+    User::factory()->create(['email' => 'duplicate@example.com']);
+
+    $response = $this->post('/register', [
+        'name' => 'Another User',
+        'email' => 'duplicate@example.com',
+        'password' => 'Password1',
+        'password_confirmation' => 'Password1',
+    ]);
+
+    $response->assertSessionHasErrors('email');
+    $this->assertGuest();
+    expect(User::where('email', 'duplicate@example.com')->count())->toBe(1);
+});
