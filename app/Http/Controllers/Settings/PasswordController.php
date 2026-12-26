@@ -20,6 +20,7 @@ class PasswordController extends Controller
     {
         return Inertia::render('settings/password', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'hasPassword' => $request->user()->password !== null,
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -29,8 +30,10 @@ class PasswordController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
+        $hasPassword = $request->user()->password !== null;
+
         $validated = $request->validate([
-            'current_password' => ['required', 'current_password'],
+            ...($hasPassword ? ['current_password' => ['required', 'current_password']] : []),
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
