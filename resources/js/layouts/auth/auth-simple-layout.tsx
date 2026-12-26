@@ -1,34 +1,53 @@
-import AppLogoIcon from '@/components/app-logo-icon';
+import PublicLayout from '@/layouts/public-layout';
 import { Link } from '@inertiajs/react';
+import { type ReactNode } from 'react';
 
 interface AuthLayoutProps {
-    children: React.ReactNode;
+    children: ReactNode;
     name?: string;
     title?: string;
     description?: string;
+    headerAction?: ReactNode;
 }
 
-export default function AuthSimpleLayout({ children, title, description }: AuthLayoutProps) {
+export default function AuthSimpleLayout({
+    children,
+    title,
+    description,
+    headerAction,
+}: AuthLayoutProps) {
     return (
-        <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-            <div className="w-full max-w-sm">
-                <div className="flex flex-col gap-8">
-                    <div className="flex flex-col items-center gap-4">
-                        <Link href={route('home')} className="flex flex-col items-center gap-2 font-medium">
-                            <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-md">
-                                <AppLogoIcon className="size-9 fill-current text-[var(--foreground)] dark:text-white" />
-                            </div>
-                            <span className="sr-only">{title}</span>
-                        </Link>
-
-                        <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
-                            <p className="text-muted-foreground text-center text-sm">{description}</p>
+        <PublicLayout
+            rightActions={
+                headerAction ?? (
+                    <Link
+                        href={route('login')}
+                        className="inline-flex h-10 items-center justify-center rounded-lg border border-[#bcccdc] bg-[#f5f8fc] px-4 text-[13px] font-medium text-[#102a43] transition-colors hover:bg-[#ebf1f8]"
+                    >
+                        Sign In
+                    </Link>
+                )
+            }
+        >
+            <div className="flex flex-1 items-center justify-center bg-white px-4 py-10">
+                <div className="flex w-full max-w-[416px] flex-col gap-4 rounded-xl border border-[#d9e2ec] bg-white p-7 shadow-[0px_4px_12px_-2px_#00000014]">
+                    {(title || description) && (
+                        <div className="flex flex-col gap-1.5">
+                            {title && (
+                                <h1 className="text-[22px] font-bold leading-8 text-[#102a43]">
+                                    {title}
+                                </h1>
+                            )}
+                            {description && (
+                                <p className="text-[13px] leading-[19px] text-[#486581]">
+                                    {description}
+                                </p>
+                            )}
                         </div>
-                    </div>
+                    )}
                     {children}
                 </div>
             </div>
-        </div>
+        </PublicLayout>
     );
 }

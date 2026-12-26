@@ -1,12 +1,8 @@
+import InputError from '@/components/input-error';
+import AuthLayout from '@/layouts/auth-layout';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
-
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/auth-layout';
 
 interface ResetPasswordProps {
     token: string;
@@ -22,8 +18,8 @@ type ResetPasswordForm = {
 
 export default function ResetPassword({ token, email }: ResetPasswordProps) {
     const { data, setData, post, processing, errors, reset } = useForm<ResetPasswordForm>({
-        token: token,
-        email: email,
+        token,
+        email,
         password: '',
         password_confirmation: '',
     });
@@ -36,62 +32,70 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
     };
 
     return (
-        <AuthLayout title="Reset password" description="Please enter your new password below">
-            <Head title="Reset password" />
+        <AuthLayout title="Reset Password" description="Choose a strong new password for your Scola account.">
+            <Head title="Reset Password" />
 
-            <form onSubmit={submit}>
-                <div className="grid gap-6">
-                    <div className="grid gap-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            name="email"
-                            autoComplete="email"
-                            value={data.email}
-                            className="mt-1 block w-full"
-                            readOnly
-                            onChange={(e) => setData('email', e.target.value)}
-                        />
-                        <InputError message={errors.email} className="mt-2" />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input
-                            id="password"
-                            type="password"
-                            name="password"
-                            autoComplete="new-password"
-                            value={data.password}
-                            className="mt-1 block w-full"
-                            autoFocus
-                            onChange={(e) => setData('password', e.target.value)}
-                            placeholder="Password"
-                        />
-                        <InputError message={errors.password} />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="password_confirmation">Confirm password</Label>
-                        <Input
-                            id="password_confirmation"
-                            type="password"
-                            name="password_confirmation"
-                            autoComplete="new-password"
-                            value={data.password_confirmation}
-                            className="mt-1 block w-full"
-                            onChange={(e) => setData('password_confirmation', e.target.value)}
-                            placeholder="Confirm password"
-                        />
-                        <InputError message={errors.password_confirmation} className="mt-2" />
-                    </div>
-
-                    <Button type="submit" className="mt-4 w-full" disabled={processing}>
-                        {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                        Reset password
-                    </Button>
+            <form className="flex flex-col gap-4" onSubmit={submit}>
+                <div className="flex flex-col gap-1.5">
+                    <label htmlFor="email" className="text-[13px] font-medium leading-[19px] text-[#102A43]">
+                        School Email
+                    </label>
+                    <input
+                        id="email"
+                        type="email"
+                        name="email"
+                        autoComplete="email"
+                        value={data.email}
+                        readOnly
+                        className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-[#E3ECF6]/60 px-3 text-[13px] text-[#486581] sm:h-10"
+                    />
+                    <InputError message={errors.email} />
                 </div>
+
+                <div className="flex flex-col gap-1.5">
+                    <label htmlFor="password" className="text-[13px] font-medium leading-[19px] text-[#102A43]">
+                        New Password
+                    </label>
+                    <input
+                        id="password"
+                        type="password"
+                        name="password"
+                        autoComplete="new-password"
+                        autoFocus
+                        value={data.password}
+                        onChange={(e) => setData('password', e.target.value)}
+                        placeholder="••••••••••"
+                        className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-[#F7FAFC] px-3 text-[13px] text-[#102A43] placeholder:text-[#7899B5] focus:border-[#102A43] focus:bg-white focus:outline-none sm:h-10"
+                    />
+                    <p className="text-[11px] leading-4 text-[#486581]">8+ chars, 1 letter, 1 number</p>
+                    <InputError message={errors.password} />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                    <label htmlFor="password_confirmation" className="text-[13px] font-medium leading-[19px] text-[#102A43]">
+                        Confirm Password
+                    </label>
+                    <input
+                        id="password_confirmation"
+                        type="password"
+                        name="password_confirmation"
+                        autoComplete="new-password"
+                        value={data.password_confirmation}
+                        onChange={(e) => setData('password_confirmation', e.target.value)}
+                        placeholder="••••••••••"
+                        className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-[#F7FAFC] px-3 text-[13px] text-[#102A43] placeholder:text-[#7899B5] focus:border-[#102A43] focus:bg-white focus:outline-none sm:h-10"
+                    />
+                    <InputError message={errors.password_confirmation} />
+                </div>
+
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#102A43] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#0B1F33] disabled:opacity-50 sm:min-h-[40px]"
+                >
+                    {processing && <LoaderCircle className="size-4 animate-spin" />}
+                    <span>Reset Password</span>
+                </button>
             </form>
         </AuthLayout>
     );
