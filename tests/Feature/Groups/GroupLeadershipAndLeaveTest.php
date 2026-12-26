@@ -1,8 +1,11 @@
 <?php
 
+use App\Events\Groups\GroupMemberRemoved;
 use App\Models\Group;
+use App\Models\GroupInvitation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 
 uses(RefreshDatabase::class);
 
@@ -52,4 +55,80 @@ test('leadership cannot be transferred to a non-member or by a non-leader', func
         ->assertSessionHas('error');
 
     expect($group->fresh()->leader_user_id)->toBe($leader->id);
+});
+
+test('leader cannot leave while other members remain, but can leave after transferring leadership', function () {
+    Event::fake([GroupMemberRemoved::class]);
+
+    $leader = User::factory()->create();
+    $member = User::factory()->create();
+
+    $this->actingAs($leader)->post(route('groups.store'), ['name' => 'Leave Team']);
+    $group = Group::firstOrFail();
+    $group->memberships()->create(['user_id' => $member->id]);
+
+    $this->actingAs($leader)
+        ->post(route('groups.leave', $group))
+        ->assertSessionHas('error');
+
+    expect($group->hasMember($leader))->toBeTrue();
+
+    $this->actingAs($leader)
+        ->post(route('groups.transfer-leadership', $group), ['user_id' => $member->id]);
+
+    $this->actingAs($leader)
+        ->post(route('groups.leave', $group))
+        ->assertRedirect(route('groups.index'));
+
+    expect($group->fresh()->hasMember($leader))->toBeFalse();
+    expect($group->fresh()->isArchived())->toBeFalse();
+
+    Event::assertDispatched(GroupMemberRemoved::class, fn (GroupMemberRemoved $e) => $e->group->id === $group->id
+        && $e->user->id === $leader->id
+        && $e->reason === 'left');
+});
+
+test('leaving as the last member archives the group and invalidates all active invites', function () {
+    Event::fake([GroupMemberRemoved::class]);
+
+    $leader = User::factory()->create();
+    $this->actingAs($leader)->post(route('groups.store'), ['name' => 'Solo Team']);
+    $group = Group::firstOrFail();
+    $this->actingAs($leader)->post(route('groups.invites.store', $group));
+    $invite = GroupInvitation::firstOrFail();
+
+    $this->actingAs($leader)
+        ->post(route('groups.leave', $group))
+        ->assertRedirect(route('groups.index'));
+
+    expect($group->fresh()->isArchived())->toBeTrue();
+    expect($group->memberships()->count())->toBe(0);
+    expect($invite->fresh()->isUsable())->toBeFalse();
+
+    Event::assertDispatched(GroupMemberRemoved::class, fn (GroupMemberRemoved $e) => $e->user->id === $leader->id && $e->reason === 'left');
+});
+
+test('leader can remove a member and GroupMemberRemoved event is dispatched', function () {
+    Event::fake([GroupMemberRemoved::class]);
+
+    $leader = User::factory()->create();
+    $member = User::factory()->create();
+
+    $this->actingAs($leader)->post(route('groups.store'), ['name' => 'Removal Team']);
+    $group = Group::firstOrFail();
+    $group->memberships()->create(['user_id' => $member->id]);
+
+    $this->actingAs($member)
+        ->delete(route('groups.members.destroy', [$group, $leader]))
+        ->assertForbidden();
+
+    $this->actingAs($leader)
+        ->delete(route('groups.members.destroy', [$group, $member]))
+        ->assertRedirect();
+
+    expect($group->fresh()->hasMember($member))->toBeFalse();
+
+    Event::assertDispatched(GroupMemberRemoved::class, fn (GroupMemberRemoved $e) => $e->group->id === $group->id
+        && $e->user->id === $member->id
+        && $e->reason === 'removed');
 });

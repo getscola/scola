@@ -18,6 +18,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('groups.invites.destroy');
     Route::post('/groups/{group}/transfer-leadership', [GroupLeadershipController::class, 'store'])
         ->name('groups.transfer-leadership');
+    Route::post('/groups/{group}/leave', [GroupMembershipController::class, 'leave'])
+        ->name('groups.leave');
+    Route::delete('/groups/{group}/members/{member}', [GroupMembershipController::class, 'destroy'])
+        ->name('groups.members.destroy');
 
     Route::get('/invites/{code}', [GroupInviteController::class, 'show'])->name('invites.show');
 });
