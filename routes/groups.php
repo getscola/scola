@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Groups\GroupController;
 use App\Http\Controllers\Groups\GroupInviteController;
+use App\Http\Controllers\Groups\GroupMembershipController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/groups', [GroupController::class, 'index'])->name('groups.index');
     Route::post('/groups', [GroupController::class, 'store'])->name('groups.store');
+    Route::post('/groups/join', [GroupMembershipController::class, 'joinByCode'])->name('groups.join');
     Route::get('/groups/{group}', [GroupController::class, 'show'])->name('groups.show');
     Route::get('/groups/{group}/settings', [GroupController::class, 'settings'])->name('groups.settings');
     Route::post('/groups/{group}/invites', [GroupInviteController::class, 'store'])->name('groups.invites.store');
