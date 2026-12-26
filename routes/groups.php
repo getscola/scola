@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Groups\GroupController;
 use App\Http\Controllers\Groups\GroupInviteController;
+use App\Http\Controllers\Groups\GroupLeadershipController;
 use App\Http\Controllers\Groups\GroupMembershipController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/groups/{group}/invites/{invitation}', [GroupInviteController::class, 'destroy'])
         ->scopeBindings()
         ->name('groups.invites.destroy');
+    Route::post('/groups/{group}/transfer-leadership', [GroupLeadershipController::class, 'store'])
+        ->name('groups.transfer-leadership');
 
     Route::get('/invites/{code}', [GroupInviteController::class, 'show'])->name('invites.show');
 });
