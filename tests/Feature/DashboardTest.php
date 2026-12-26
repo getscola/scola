@@ -14,3 +14,9 @@ test('authenticated users can visit the dashboard', function () {
 
     $this->get('/dashboard')->assertOk();
 });
+
+test('unverified users are redirected from dashboard to verification notice', function () {
+    $this->actingAs(User::factory()->unverified()->create());
+
+    $this->get('/dashboard')->assertRedirect(route('verification.notice', absolute: false));
+});
