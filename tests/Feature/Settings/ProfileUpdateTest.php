@@ -86,3 +86,21 @@ test('correct password must be provided to delete account', function () {
 
     expect($user->fresh())->not->toBeNull();
 });
+
+test('google-only user with null password can delete their account without current password', function () {
+    $user = User::factory()->create([
+        'password' => null,
+        'google_id' => 'google-uid-123',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->delete('/settings/profile');
+
+    $response
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/');
+
+    $this->assertGuest();
+    expect($user->fresh())->toBeNull();
+});

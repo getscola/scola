@@ -106,3 +106,40 @@ test('google callback redirects to login with error when socialite throws except
     $response->assertRedirect(route('login', absolute: false));
     $response->assertSessionHasErrors('google');
 });
+
+test('google callback surfaces domain exception message when email is linked to another google account', function () {
+    User::factory()->create([
+        'email' => 'linked@school.edu',
+        'google_id' => 'google-original',
+    ]);
+
+    $socialiteUser = new SocialiteUser;
+    $socialiteUser->id = 'google-different';
+    $socialiteUser->name = 'Linked Student';
+    $socialiteUser->email = 'linked@school.edu';
+    $socialiteUser->user = ['email_verified' => true];
+
+    fakeGoogleDriver($socialiteUser);
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login', absolute: false));
+    $response->assertSessionHasErrors([
+        'google' => 'This email is already linked to a different Google account.',
+    ]);
+});
+
+test('google callback redirects to login with generic error on unexpected failure', function () {
+    $provider = Mockery::mock(Provider::class);
+    $provider->shouldReceive('user')->once()->andThrow(new RuntimeException('Unexpected OAuth failure'));
+    Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login', absolute: false));
+    $response->assertSessionHasErrors([
+        'google' => 'Unable to complete Google sign-in. Please try again.',
+    ]);
+});
