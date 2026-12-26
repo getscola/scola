@@ -17,12 +17,8 @@ use Inertia\Response;
 
 class GroupInviteController extends Controller
 {
-    public function show(Request $request, string $code): Response|RedirectResponse
+    public function show(Request $request, string $code): Response
     {
-        if (! $request->user()) {
-            return redirect()->guest(route('login'));
-        }
-
         $normalized = strtoupper(trim($code));
         $invitation = GroupInvitation::with('group')->where('code', $normalized)->first();
         $group = $invitation?->group;
@@ -36,7 +32,7 @@ class GroupInviteController extends Controller
             'code' => $normalized,
             'is_valid' => $isValid,
             'error' => $isValid ? null : 'This invite link is invalid, expired, or no longer active.',
-            'is_member' => $group ? $group->hasMember($request->user()) : false,
+            'is_member' => $isValid ? $group->hasMember($request->user()) : false,
             'group' => $isValid ? [
                 'public_id' => $group->public_id,
                 'name' => $group->name,
@@ -59,12 +55,12 @@ class GroupInviteController extends Controller
         return back()->with('success', "Invite code {$invite->code} created.");
     }
 
-    public function destroy(Request $request, Group $group, GroupInvitation $invite, RevokeGroupInviteAction $action): RedirectResponse
+    public function destroy(Request $request, Group $group, GroupInvitation $invitation, RevokeGroupInviteAction $action): RedirectResponse
     {
         abort_unless($request->user()->can('view', $group), 404);
         Gate::authorize('manageInvites', $group);
 
-        $action->execute($group, $invite);
+        $action->execute($group, $invitation);
 
         return back()->with('success', 'Invite revoked.');
     }

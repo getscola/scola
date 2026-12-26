@@ -4,14 +4,15 @@ use App\Http\Controllers\Groups\GroupController;
 use App\Http\Controllers\Groups\GroupInviteController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/invites/{code}', [GroupInviteController::class, 'show'])->name('invites.show');
-
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/groups', [GroupController::class, 'index'])->name('groups.index');
     Route::post('/groups', [GroupController::class, 'store'])->name('groups.store');
     Route::get('/groups/{group}', [GroupController::class, 'show'])->name('groups.show');
     Route::get('/groups/{group}/settings', [GroupController::class, 'settings'])->name('groups.settings');
     Route::post('/groups/{group}/invites', [GroupInviteController::class, 'store'])->name('groups.invites.store');
-    Route::delete('/groups/{group}/invites/{invite}', [GroupInviteController::class, 'destroy'])
+    Route::delete('/groups/{group}/invites/{invitation}', [GroupInviteController::class, 'destroy'])
+        ->scopeBindings()
         ->name('groups.invites.destroy');
+
+    Route::get('/invites/{code}', [GroupInviteController::class, 'show'])->name('invites.show');
 });
