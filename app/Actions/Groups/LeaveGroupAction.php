@@ -29,6 +29,7 @@ class LeaveGroupAction
 
             $archived = false;
             if ($memberCount === 1) {
+                // Lock ordering: Group is already locked above before mutating its invitations.
                 $lockedGroup->update(['archived_at' => now()]);
                 $lockedGroup->invitations()
                     ->whereNull('revoked_at')
@@ -36,7 +37,8 @@ class LeaveGroupAction
                 $archived = true;
             }
 
-            GroupMemberRemoved::dispatch($lockedGroup, $user, 'left');
+            // Dispatch after commit so listeners never observe uncommitted state or fire on rollback.
+            DB::afterCommit(fn () => GroupMemberRemoved::dispatch($lockedGroup, $user, 'left'));
 
             return $archived;
         });

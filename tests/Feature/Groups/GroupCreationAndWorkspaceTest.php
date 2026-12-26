@@ -32,7 +32,7 @@ test('group workspace renders for active members and shares active groups in ine
     config(['inertia.testing.ensure_pages_exist' => false]);
     $this->withoutVite();
 
-    $user = User::factory()->create();
+    $user = User::factory()->create(['messenger_url' => 'https://m.me/alpha.leader']);
     $this->actingAs($user)->post(route('groups.store'), ['name' => 'Alpha']);
     $group = Group::firstOrFail();
 
@@ -47,6 +47,7 @@ test('group workspace renders for active members and shares active groups in ine
             ->where('group.public_id', $group->public_id)
             ->where('group.name', 'Alpha')
             ->has('members', 1)
+            ->where('members.0.messenger_url', 'https://m.me/alpha.leader')
         );
 });
 
@@ -79,4 +80,65 @@ test('only group leader can view group settings', function () {
 
     $this->actingAs($leader)->get(route('groups.settings', $group))->assertOk();
     $this->actingAs($member)->get(route('groups.settings', $group))->assertForbidden();
+});
+
+test('groups index lists active groups sorted by name with accurate is_leader flags and excludes archived', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
+    $user = User::factory()->create();
+    $otherLeader = User::factory()->create();
+
+    $this->actingAs($user)->post(route('groups.store'), ['name' => 'Zeta Team']);
+    $this->actingAs($user)->post(route('groups.store'), ['name' => 'Archived Team']);
+    $archived = Group::where('name', 'Archived Team')->firstOrFail();
+    $archived->update(['archived_at' => now()]);
+
+    $this->actingAs($otherLeader)->post(route('groups.store'), ['name' => 'Alpha Team']);
+    $alpha = Group::where('name', 'Alpha Team')->firstOrFail();
+    $alpha->memberships()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->get(route('groups.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('groups/index')
+            ->has('my_groups', 2)
+            ->where('my_groups.0.name', 'Alpha Team')
+            ->where('my_groups.0.is_leader', false)
+            ->where('my_groups.1.name', 'Zeta Team')
+            ->where('my_groups.1.is_leader', true)
+        );
+});
+
+test('group settings only includes usable invites and excludes expired or revoked ones', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
+    $leader = User::factory()->create();
+    $this->actingAs($leader)->post(route('groups.store'), ['name' => 'Settings Team']);
+    $group = Group::firstOrFail();
+
+    $group->invitations()->create([
+        'code' => 'VALID123',
+        'expires_at' => now()->addDay(),
+    ]);
+    $group->invitations()->create([
+        'code' => 'EXPIR123',
+        'expires_at' => now()->subMinute(),
+    ]);
+    $group->invitations()->create([
+        'code' => 'REVOK123',
+        'expires_at' => now()->addDay(),
+        'revoked_at' => now(),
+    ]);
+
+    $this->actingAs($leader)
+        ->get(route('groups.settings', $group))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('groups/settings')
+            ->has('invites', 1)
+            ->where('invites.0.code', 'VALID123')
+        );
 });

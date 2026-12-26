@@ -33,7 +33,8 @@ class RemoveGroupMemberAction
 
             $lockedGroup->memberships()->where('user_id', $target->id)->delete();
 
-            GroupMemberRemoved::dispatch($lockedGroup, $target, 'removed');
+            // Dispatch after commit so listeners never observe uncommitted state or fire on rollback.
+            DB::afterCommit(fn () => GroupMemberRemoved::dispatch($lockedGroup, $target, 'removed'));
         });
     }
 }

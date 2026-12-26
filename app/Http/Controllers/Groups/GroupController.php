@@ -32,16 +32,13 @@ class GroupController extends Controller
             ->with('success', 'Group created.');
     }
 
-    public function show(Request $request, Group $group, GroupWorkspaceQuery $query): Response
+    public function show(Group $group, GroupWorkspaceQuery $query): Response
     {
-        abort_unless($request->user()->can('view', $group), 404);
-
         return Inertia::render('groups/show', $query->forGroup($group));
     }
 
-    public function settings(Request $request, Group $group, GroupWorkspaceQuery $query): Response
+    public function settings(Group $group, GroupWorkspaceQuery $query): Response
     {
-        abort_unless($request->user()->can('view', $group), 404);
         Gate::authorize('viewSettings', $group);
 
         return Inertia::render('groups/settings', $query->forGroup($group, includeInvites: true));

@@ -17,13 +17,7 @@ class TransferGroupLeadershipRequest extends FormRequest
 
         $group = $this->route('group');
 
-        if ($group instanceof Group) {
-            abort_unless($user->can('view', $group), 404);
-
-            return $user->can('transferLeadership', $group);
-        }
-
-        return false;
+        return $group instanceof Group && $user->can('transferLeadership', $group);
     }
 
     /**
@@ -32,7 +26,7 @@ class TransferGroupLeadershipRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['required', 'integer'],
         ];
     }
 }

@@ -31,7 +31,6 @@ class GroupMembershipController extends Controller
 
     public function leave(Request $request, Group $group, LeaveGroupAction $action): RedirectResponse
     {
-        abort_unless($request->user()->can('view', $group), 404);
         Gate::authorize('leave', $group);
 
         try {
@@ -55,7 +54,6 @@ class GroupMembershipController extends Controller
         User $member,
         RemoveGroupMemberAction $action,
     ): RedirectResponse {
-        abort_unless($request->user()->can('view', $group), 404);
         Gate::authorize('removeMember', $group);
 
         try {

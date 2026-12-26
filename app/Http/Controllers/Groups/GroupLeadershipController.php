@@ -9,7 +9,6 @@ use App\Http\Requests\Groups\TransferGroupLeadershipRequest;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Gate;
 
 class GroupLeadershipController extends Controller
 {
@@ -18,10 +17,11 @@ class GroupLeadershipController extends Controller
         Group $group,
         TransferGroupLeadershipAction $action,
     ): RedirectResponse {
-        abort_unless($request->user()->can('view', $group), 404);
-        Gate::authorize('transferLeadership', $group);
+        $newLeader = User::find((int) $request->validated('user_id'));
 
-        $newLeader = User::findOrFail((int) $request->validated('user_id'));
+        if ($newLeader === null) {
+            return back()->with('error', 'Leadership can only be transferred to an active group member.');
+        }
 
         try {
             $action->execute($group, $request->user(), $newLeader);

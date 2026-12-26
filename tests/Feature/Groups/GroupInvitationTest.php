@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Groups\RevokeGroupInviteAction;
+use App\Exceptions\Groups\GroupActionException;
 use App\Models\Group;
 use App\Models\GroupInvitation;
 use App\Models\User;
@@ -67,6 +69,9 @@ test('invite revocation is scoped to the parent group for leaders and active non
     $this->actingAs($memberA)
         ->delete(route('groups.invites.destroy', [$groupA, $inviteB]))
         ->assertNotFound();
+
+    expect(fn () => app(RevokeGroupInviteAction::class)->execute($groupA, $inviteB))
+        ->toThrow(GroupActionException::class);
 });
 
 test('invite creation uses 72h default, validates bounds, and returns 404 for archived groups', function () {

@@ -15,11 +15,12 @@ class GroupWorkspaceQuery
     {
         $members = $group->members()
             ->orderBy('users.name')
-            ->get(['users.id', 'users.name', 'users.email'])
+            ->get(['users.id', 'users.name', 'users.email', 'users.messenger_url'])
             ->map(fn (User $member): array => [
                 'id' => $member->id,
                 'name' => $member->name,
                 'email' => $member->email,
+                'messenger_url' => $member->messenger_url,
                 'is_leader' => (int) $group->leader_user_id === (int) $member->id,
             ])
             ->values()

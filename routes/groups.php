@@ -4,25 +4,28 @@ use App\Http\Controllers\Groups\GroupController;
 use App\Http\Controllers\Groups\GroupInviteController;
 use App\Http\Controllers\Groups\GroupLeadershipController;
 use App\Http\Controllers\Groups\GroupMembershipController;
+use App\Http\Middleware\EnsureActiveGroupMember;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/groups', [GroupController::class, 'index'])->name('groups.index');
     Route::post('/groups', [GroupController::class, 'store'])->name('groups.store');
     Route::post('/groups/join', [GroupMembershipController::class, 'joinByCode'])->name('groups.join');
-    Route::get('/groups/{group}', [GroupController::class, 'show'])->name('groups.show');
-    Route::get('/groups/{group}/settings', [GroupController::class, 'settings'])->name('groups.settings');
-    Route::post('/groups/{group}/invites', [GroupInviteController::class, 'store'])->name('groups.invites.store');
-    Route::delete('/groups/{group}/invites/{invitation}', [GroupInviteController::class, 'destroy'])
-        ->scopeBindings()
-        ->name('groups.invites.destroy');
-    Route::post('/groups/{group}/transfer-leadership', [GroupLeadershipController::class, 'store'])
-        ->name('groups.transfer-leadership');
-    Route::post('/groups/{group}/leave', [GroupMembershipController::class, 'leave'])
-        ->name('groups.leave');
-    Route::delete('/groups/{group}/members/{member}', [GroupMembershipController::class, 'destroy'])
-        ->scopeBindings()
-        ->name('groups.members.destroy');
-
     Route::get('/invites/{code}', [GroupInviteController::class, 'show'])->name('invites.show');
+
+    Route::middleware(EnsureActiveGroupMember::class)->group(function () {
+        Route::get('/groups/{group}', [GroupController::class, 'show'])->name('groups.show');
+        Route::get('/groups/{group}/settings', [GroupController::class, 'settings'])->name('groups.settings');
+        Route::post('/groups/{group}/invites', [GroupInviteController::class, 'store'])->name('groups.invites.store');
+        Route::delete('/groups/{group}/invites/{invitation}', [GroupInviteController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('groups.invites.destroy');
+        Route::post('/groups/{group}/transfer-leadership', [GroupLeadershipController::class, 'store'])
+            ->name('groups.transfer-leadership');
+        Route::post('/groups/{group}/leave', [GroupMembershipController::class, 'leave'])
+            ->name('groups.leave');
+        Route::delete('/groups/{group}/members/{member}', [GroupMembershipController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('groups.members.destroy');
+    });
 });

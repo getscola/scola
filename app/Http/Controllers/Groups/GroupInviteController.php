@@ -42,9 +42,6 @@ class GroupInviteController extends Controller
 
     public function store(StoreGroupInviteRequest $request, Group $group, CreateGroupInviteAction $action): RedirectResponse
     {
-        abort_unless($request->user()->can('view', $group), 404);
-        Gate::authorize('manageInvites', $group);
-
         try {
             $hours = (int) ($request->validated('expiration_hours') ?? 72);
             $invite = $action->execute($group, $hours);
@@ -55,9 +52,8 @@ class GroupInviteController extends Controller
         return back()->with('success', "Invite code {$invite->code} created.");
     }
 
-    public function destroy(Request $request, Group $group, GroupInvitation $invitation, RevokeGroupInviteAction $action): RedirectResponse
+    public function destroy(Group $group, GroupInvitation $invitation, RevokeGroupInviteAction $action): RedirectResponse
     {
-        abort_unless($request->user()->can('view', $group), 404);
         Gate::authorize('manageInvites', $group);
 
         $action->execute($group, $invitation);

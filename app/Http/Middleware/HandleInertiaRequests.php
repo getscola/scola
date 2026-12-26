@@ -9,6 +9,10 @@ use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function __construct(
+        private readonly UserGroupsQuery $userGroupsQuery,
+    ) {}
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -46,7 +50,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
             ],
-            'groups' => fn () => $user ? app(UserGroupsQuery::class)->forUser($user) : [],
+            'groups' => fn () => $user ? $this->userGroupsQuery->forUser($user) : [],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

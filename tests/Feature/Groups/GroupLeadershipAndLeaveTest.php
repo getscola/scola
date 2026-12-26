@@ -54,6 +54,10 @@ test('leadership cannot be transferred to a non-member or by a non-leader', func
         ->post(route('groups.transfer-leadership', $group), ['user_id' => $outsider->id])
         ->assertSessionHas('error');
 
+    $this->actingAs($leader)
+        ->post(route('groups.transfer-leadership', $group), ['user_id' => 999999])
+        ->assertSessionHas('error');
+
     expect($group->fresh()->leader_user_id)->toBe($leader->id);
 });
 

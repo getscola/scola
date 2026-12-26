@@ -17,13 +17,7 @@ class StoreGroupInviteRequest extends FormRequest
 
         $group = $this->route('group');
 
-        if ($group instanceof Group) {
-            abort_unless($user->can('view', $group), 404);
-
-            return $user->can('manageInvites', $group);
-        }
-
-        return true;
+        return $group instanceof Group && $user->can('manageInvites', $group);
     }
 
     /**
