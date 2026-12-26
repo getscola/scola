@@ -72,6 +72,7 @@ test('leader cannot leave while other members remain, but can leave after transf
         ->assertSessionHas('error');
 
     expect($group->hasMember($leader))->toBeTrue();
+    Event::assertNotDispatched(GroupMemberRemoved::class);
 
     $this->actingAs($leader)
         ->post(route('groups.transfer-leadership', $group), ['user_id' => $member->id]);
@@ -131,4 +132,72 @@ test('leader can remove a member and GroupMemberRemoved event is dispatched', fu
     Event::assertDispatched(GroupMemberRemoved::class, fn (GroupMemberRemoved $e) => $e->group->id === $group->id
         && $e->user->id === $member->id
         && $e->reason === 'removed');
+});
+
+test('removing a non-member or cross-group user returns 404', function () {
+    $leader = User::factory()->create();
+    $otherLeader = User::factory()->create();
+    $outsider = User::factory()->create();
+    $otherMember = User::factory()->create();
+
+    $this->actingAs($leader)->post(route('groups.store'), ['name' => 'Primary Group']);
+    $group = Group::where('name', 'Primary Group')->firstOrFail();
+
+    $this->actingAs($otherLeader)->post(route('groups.store'), ['name' => 'Other Group']);
+    $otherGroup = Group::where('name', 'Other Group')->firstOrFail();
+    $otherGroup->memberships()->create(['user_id' => $otherMember->id]);
+
+    $this->actingAs($leader)
+        ->delete(route('groups.members.destroy', [$group, $outsider]))
+        ->assertNotFound();
+
+    $this->actingAs($leader)
+        ->delete(route('groups.members.destroy', [$group, $otherMember]))
+        ->assertNotFound();
+});
+
+test('leader cannot remove themselves via members.destroy and remains a member', function () {
+    Event::fake([GroupMemberRemoved::class]);
+
+    $leader = User::factory()->create();
+
+    $this->actingAs($leader)->post(route('groups.store'), ['name' => 'Self Removal Team']);
+    $group = Group::firstOrFail();
+
+    $this->actingAs($leader)
+        ->from(route('groups.settings', $group))
+        ->delete(route('groups.members.destroy', [$group, $leader]))
+        ->assertRedirect(route('groups.settings', $group))
+        ->assertSessionHas('error');
+
+    expect($group->fresh()->hasMember($leader))->toBeTrue();
+    Event::assertNotDispatched(GroupMemberRemoved::class);
+});
+
+test('outsiders and archived groups return 404 for leave and members.destroy', function () {
+    $leader = User::factory()->create();
+    $member = User::factory()->create();
+    $outsider = User::factory()->create();
+
+    $this->actingAs($leader)->post(route('groups.store'), ['name' => 'Active Group']);
+    $activeGroup = Group::where('name', 'Active Group')->firstOrFail();
+    $activeGroup->memberships()->create(['user_id' => $member->id]);
+
+    $this->actingAs($outsider)
+        ->post(route('groups.leave', $activeGroup))
+        ->assertNotFound();
+
+    $this->actingAs($outsider)
+        ->delete(route('groups.members.destroy', [$activeGroup, $member]))
+        ->assertNotFound();
+
+    $activeGroup->update(['archived_at' => now()]);
+
+    $this->actingAs($member)
+        ->post(route('groups.leave', $activeGroup))
+        ->assertNotFound();
+
+    $this->actingAs($leader)
+        ->delete(route('groups.members.destroy', [$activeGroup, $member]))
+        ->assertNotFound();
 });

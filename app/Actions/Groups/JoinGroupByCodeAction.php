@@ -16,17 +16,24 @@ class JoinGroupByCodeAction
         $normalized = strtoupper(trim($code));
 
         return DB::transaction(function () use ($user, $normalized): Group {
+            $groupId = GroupInvitation::where('code', $normalized)->value('group_id');
+
+            if ($groupId === null) {
+                throw new GroupActionException('That invite code is invalid, expired, or has been revoked.');
+            }
+
+            $group = Group::whereKey($groupId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $invite = GroupInvitation::where('code', $normalized)
+                ->where('group_id', $group->id)
                 ->lockForUpdate()
                 ->first();
 
             if ($invite === null || ! $invite->isUsable()) {
                 throw new GroupActionException('That invite code is invalid, expired, or has been revoked.');
             }
-
-            $group = Group::whereKey($invite->group_id)
-                ->lockForUpdate()
-                ->firstOrFail();
 
             if ($group->isArchived()) {
                 throw new GroupActionException('This group has been archived and can no longer be joined.');
