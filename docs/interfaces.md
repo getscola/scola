@@ -46,8 +46,8 @@ Every rendered page and shared error page receives a common baseline data object
 | GET /register | Guest | None | Renders registration page |
 | POST /register | Guest | Full name, school email, password, password confirmation | Password must be at least 8 characters with at least 1 letter and 1 number; creates account, sends verification email, redirects to verification notice |
 | POST /logout | Signed-in | None | Ends session immediately and redirects to public home page |
-| GET /email/verify | Signed-in | None | Renders email verification prompt |
-| GET /email/verify/{id}/{hash} | Signed-in | Signed verification parameters | Marks email verified and redirects to dashboard |
+| GET /verify-email | Signed-in | None | Renders email verification prompt |
+| GET /verify-email/{id}/{hash} | Signed-in | Signed verification parameters | Marks email verified and redirects to dashboard |
 | POST /email/verification-notification | Signed-in | None | Resends verification email with flash confirmation |
 | GET /forgot-password | Guest | None | Renders password reset request form |
 | POST /forgot-password | Guest | Email | Sends password reset link if account exists |
@@ -60,8 +60,12 @@ Every rendered page and shared error page receives a common baseline data object
 
 | Method and Path | Allowed Actor | Request Inputs | Response Behavior and Data |
 | :--- | :--- | :--- | :--- |
-| GET /profile | Verified User | None | Renders profile settings page with current name, email, and personal Messenger link |
-| PATCH /profile | Verified User | Full name, optional Messenger link | Validates URL format if provided; updates profile and redirects back with success banner |
+| GET /settings | Verified User | None | Redirects to profile settings page |
+| GET /settings/profile | Verified User | None | Renders profile settings page with current name, email, and personal Messenger link |
+| PATCH /settings/profile | Verified User | Full name, optional Messenger link | Validates URL format if provided; updates profile and redirects back with success banner |
+| GET /settings/password | Verified User | None | Renders password settings page |
+| PUT /settings/password | Verified User | Current password when set, new password, password confirmation | Updates hashed password and redirects back |
+| GET /settings/appearance | Verified User | None | Renders appearance settings page |
 | GET /notifications | Verified User | Optional unread filter | Renders notifications center with paginated alert items containing event type, message, target link, and read timestamp |
 | POST /notifications/{notification}/read | Notification Owner | None | Marks single alert as read and redirects back |
 | POST /notifications/read-all | Verified User | None | Marks all unread alerts as read and redirects back |

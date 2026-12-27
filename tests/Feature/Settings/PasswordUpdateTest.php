@@ -83,3 +83,19 @@ test('google-only user setting initial password must still satisfy password poli
 
     expect($user->refresh()->password)->toBeNull();
 });
+
+test('unverified users are redirected to email verification on password settings routes', function () {
+    $user = User::factory()->unverified()->create();
+
+    $this->actingAs($user)
+        ->get('/settings/password')
+        ->assertRedirect(route('verification.notice', absolute: false));
+
+    $this->actingAs($user)
+        ->put('/settings/password', [
+            'current_password' => 'password',
+            'password' => 'NewPassword1',
+            'password_confirmation' => 'NewPassword1',
+        ])
+        ->assertRedirect(route('verification.notice', absolute: false));
+});
