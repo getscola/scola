@@ -1,12 +1,14 @@
 <div align="center">
 
-  <img src=".github/assets/scola-logo.png" alt="SCOLA" width="120">
+  <p align="center">
+    <img src=".github/assets/scola-logo.png" alt="Scola" width="120">
+  </p>
 
-  <h1>SCOLA</h1>
+  <h1 align="center">Scola</h1>
 
-  <p>A privacy-first web workspace for student project groups of one or more members, with role-scoped task visibility, versioned submissions, review workflows, and secret-ballot decisions.</p>
+  <p align="center">A privacy-first web workspace for student project groups of one or more members, with role-scoped task visibility, versioned submissions, review workflows, and secret-ballot decisions.</p>
 
-  <p>
+  <p align="center">
     <a href="https://github.com/getscola/scola/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/getscola/scola/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status">
     </a>
@@ -19,7 +21,7 @@
     </a>
   </p>
 
-  <p>
+  <p align="center">
     <a href="#about">About</a> &middot;
     <a href="#key-features">Features</a> &middot;
     <a href="#tech-stack">Tech Stack</a> &middot;
