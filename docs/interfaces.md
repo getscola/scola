@@ -1,7 +1,7 @@
 # Scola Interface Contracts
 
-**Date:** 2026-12-25
-**Status:** Proposed Interface Specification
+**Date:** 2026-12-27
+**Status:** Active Interface Baseline
 
 ---
 
@@ -90,7 +90,7 @@ Every rendered page and shared error page receives a common baseline data object
 
 | Method and Path | Allowed Actor | Request Inputs | Response Behavior and Data |
 | :--- | :--- | :--- | :--- |
-| GET /groups/{group}/settings | Group Leader | None | Renders group settings page with active members, custom roles, Role Leader assignments, and active invites |
+| GET /groups/{group}/settings | Group Leader | None | Renders group settings page with active members, custom roles, Role Leader assignments, active invites, and pending access requests |
 | POST /groups/{group}/roles | Group Leader | Role name | Enforces unique role name per group; creates role and redirects back |
 | PATCH /groups/{group}/roles/{role} | Group Leader | Role name | Renames custom role and redirects back |
 | DELETE /groups/{group}/roles/{role} | Group Leader | None | Deletes role, sets role reference to null on matching tasks so they become general group tasks, and redirects back |
@@ -136,12 +136,14 @@ Every task board and task detail route enforces strict server-side visibility. A
 | :--- | :--- | :--- | :--- |
 | POST /groups/{group}/tasks/{task}/feedback | Group Leader, task Role Leader, or Assigned Reviewer | Action type and written body | Supports note, approve, request changes, or reopen; Role Leaders cannot review or reopen their own assigned tasks, and Group Leaders can self-approve only when no Assigned Reviewer is set; reopening a Completed task requires a written reason, moves status to In Progress, and alerts assignee |
 | POST /groups/{group}/tasks/{task}/extensions | Task Assignee | Proposed new due date, required reason | Creates pending deadline extension request and alerts leaders |
-| POST /groups/{group}/extensions/{extension}/decide | Group Leader or task Role Leader | Decision status | Approving updates the task due date; rejecting keeps the existing due date; alerts requesting assignee |
+| POST /groups/{group}/extensions/{extension}/decide | Group Leader or task Role Leader | Decision status | Approving updates the task due date; rejecting keeps the existing due date; Role Leaders cannot decide extensions for their own assigned tasks; Group Leaders can decide their own only when no Assigned Reviewer is set; alerts requesting assignee |
 | POST /groups/{group}/tasks/{task}/clarifications | Task Assignee | Question text | Posts clarification question on task timeline and alerts leaders |
-| POST /groups/{group}/clarifications/{clarification}/answer | Group Leader or task Role Leader | Answer text | Saves answer on task timeline and alerts asking assignee |
+| POST /groups/{group}/clarifications/{clarification}/answer | Group Leader or task Role Leader | Answer text | Saves answer on task timeline; Role Leaders cannot answer clarifications for their own assigned tasks; Group Leaders can answer their own only when no Assigned Reviewer is set; alerts asking assignee |
 | POST /groups/{group}/tasks/{task}/access-requests | Active Group Member without view access | Optional reason | Creates a pending task access request, notifies Group Leader and task Role Leader in-app and by email, and redirects back with confirmation banner; if a pending or approved request already exists for that member and task, redirects back with a friendly error banner instead of throwing a database error |
 | POST /groups/{group}/roles/{role}/access-requests | Active Group Member without role board access | Optional reason | Creates a pending role board access request, notifies Group Leader and that Role Leader in-app and by email, and redirects back with confirmation banner; if a pending or approved request already exists for that member and role, redirects back with a friendly error banner instead of throwing a database error |
+| GET /groups/{group}/access-requests | Group Leader or Role Leader | Optional status filter | Lists pending and historical access requests scoped strictly to the group or custom roles led by the viewer |
 | POST /groups/{group}/access-requests/{accessRequest}/decide | Group Leader, or matching Role Leader | Decision status | Approving grants read-only view access; denying keeps access blocked; notifies requester in-app and by email and redirects back |
+| POST /groups/{group}/access-requests/{accessRequest}/revoke | Group Leader, or matching Role Leader | None | Marks an approved read-only access request as revoked, immediately blocking further view and download access without removing the member from the group, and notifies the member |
 
 ---
 

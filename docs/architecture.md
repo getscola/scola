@@ -1,7 +1,7 @@
 # Scola System Architecture
 
-**Date:** 2026-12-25
-**Status:** Proposed Architecture
+**Date:** 2026-12-27
+**Status:** Active Architecture Baseline
 
 ---
 
@@ -46,10 +46,11 @@ To keep the codebase organized for a two-developer team, server logic is grouped
 - **Tasks Domain:** Handles projects, tasks, single-member task assignments, versioned file uploads, review feedback, task reopening, deadline extension requests, and clarification questions.
 - **Decisions Domain:** Handles secret-ballot polls, willing-candidate leader elections, and the casual tiebreaker wheel.
 
-Each domain separates its code into three responsibilities:
+Each domain separates its code into focused responsibilities:
 - **Actions:** Single-purpose operations that perform state changes inside database transactions.
 - **Policies:** Permission rules that decide who can view, edit, upload, review, or approve a record.
 - **Queries:** Reusable database filters that fetch only the records a signed-in user is allowed to see.
+- **Services:** Focused integration helpers for external identity or provider flows such as Google sign-in account linking.
 
 On the frontend, React pages, shared layouts, reusable interface components, and TypeScript data types live in their own dedicated folders. The Backend and Security Lead owns the domain logic, database migrations, routes, and automated tests, while the Frontend and Design Lead owns the React pages, layouts, and design components.
 
@@ -87,7 +88,8 @@ flowchart TD
 ### Workflow Permission Boundaries
 - **Task Progress:** Only the assigned member can move their task from To Do to In Progress and For Review, or upload work files.
 - **Review and Reopening:** Only the Group Leader, the task's Role Leader, or the Assigned Reviewer can approve a task to Completed, request changes back to In Progress, or reopen a Completed task with a required written reason. A Role Leader cannot review or reopen their own assigned task, and a Group Leader can self-approve their own task only when no Assigned Reviewer is set.
-- **Requests:** Only the Group Leader or the task's Role Leader can approve or reject deadline extensions and answer clarification questions. A Role Leader cannot approve extensions or answer clarifications for their own assigned task.
+- **Requests:** Only the Group Leader or the task's Role Leader can approve or reject deadline extensions and answer clarification questions. A Role Leader cannot approve extensions or answer clarifications for their own assigned task. A Group Leader can handle their own task's requests only when no Assigned Reviewer is set.
+- **Read-Only Access Revocation:** The Group Leader or matching Role Leader can manually revoke an approved read-only access grant at any time, immediately blocking further task, role board, or file download access without removing the member from the group.
 - **Role-Scoped Assignment:** When assigning a task tagged with a custom role, the server verifies that the chosen member actually belongs to that role.
 - **Unassigned Task Privacy:** Tasks without an assignee are visible only to the Group Leader and that task's Role Leader, never to regular Group Members.
 - **Anti-Enumeration Responses:** Groups, projects, tasks, and file submissions expose time-ordered opaque universally unique identifiers in web links rather than sequential numeric database keys. Non-members, guests, and broken links return a strict not-found error with zero leaked metadata. Signed-in active group members who open a working task, file download, or role task board link without permission intentionally receive an access-denied screen with zero leaked metadata and the option to ask permission from the Group Leader or relevant Role Leader; this intentional trade-off accepts a minor existence leak only to active members of that same group.
@@ -107,7 +109,7 @@ The database schema on Neon PostgreSQL spans 22 linked tables across four areas:
 
 ### Atomic Transactions
 - **Joining a Group:** The server validates the invite link or code and adds the member inside a transaction, preventing duplicate joins.
-- **Leaving or Removing a Member:** The server clears any Role Leader status held by the departing user, clears their reviewer assignments on tasks, returns their unfinished tasks to unassigned, removes or revokes their access requests in that group so they retain zero view access, preserves all past file uploads and review notes, and sends alerts. A Group Leader cannot leave unless they are the last member or transfer leadership first.
+- **Leaving or Removing a Member:** The server clears any Role Leader status held by the departing user, clears their reviewer assignments on tasks, returns their unfinished tasks to unassigned, marks their pending or approved access requests in that group as revoked so they retain zero view access, preserves all past file uploads and review notes, and sends alerts. A Group Leader cannot leave unless they are the last member or transfer leadership first.
 - **Leadership Elections:** Group leadership transfers only after the elected winner explicitly accepts the result.
 
 ---
@@ -149,7 +151,7 @@ Important events such as task assignments, due date changes, file uploads, revie
 
 ### Google Sign-In and Messenger Links
 - **Google Sign-In:** The server explicitly checks the verified email flag in the raw identity payload returned by Google before automatically linking an existing Scola account or creating a new verified profile. Canceled or failed sign-ins redirect back to the login screen with a clear error message.
-- **Messenger Links:** Public pages display an external Messenger link for visitor support. Signed-in members may optionally add a personal Messenger link to their profile, visible only to active members of the same group.
+- **Messenger Links:** Public pages display an external Messenger link for visitor support configured through server environment settings. Signed-in members may optionally add a personal Messenger link to their profile, visible only to active members of the same group.
 
 ---
 
