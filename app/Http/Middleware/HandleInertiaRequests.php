@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Queries\Groups\UserGroupsQuery;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,20 +40,25 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
         $user = $request->user();
 
-        return array_merge(parent::share($request), [
-            'name' => config('app.name'),
-            'quote' => ['message' => trim($message), 'author' => trim($author)],
+        return [
+            ...parent::share($request),
             'auth' => [
-                'user' => $user,
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'email_verified_at' => $user->email_verified_at?->toJSON(),
+                    'messenger_url' => $user->messenger_url,
+                ] : null,
             ],
+            'unread_notifications_count' => fn () => 0,
             'groups' => fn () => $user ? $this->userGroupsQuery->forUser($user) : [],
             'flash' => [
-                'success' => fn () => $request->session()->get('success'),
-                'error' => fn () => $request->session()->get('error'),
+                'success' => fn () => $request->hasSession() ? $request->session()->get('success') : null,
+                'error' => fn () => $request->hasSession() ? $request->session()->get('error') : null,
             ],
-        ]);
+        ];
     }
 }

@@ -1,7 +1,18 @@
 import { LucideIcon } from 'lucide-react';
 
 export interface Auth {
-    user: User;
+    user: User | null;
+}
+
+export interface SharedGroup {
+    public_id: string;
+    name: string;
+    is_leader: boolean;
+}
+
+export interface FlashMessages {
+    success: string | null;
+    error: string | null;
 }
 
 export interface BreadcrumbItem {
@@ -22,9 +33,11 @@ export interface NavItem {
 }
 
 export interface SharedData {
-    name: string;
-    quote: { message: string; author: string };
     auth: Auth;
+    unread_notifications_count: number;
+    groups: SharedGroup[];
+    flash: FlashMessages;
+    errors?: Record<string, string>;
     [key: string]: unknown;
 }
 
@@ -32,9 +45,7 @@ export interface User {
     id: number;
     name: string;
     email: string;
-    avatar?: string;
     email_verified_at: string | null;
-    created_at: string;
-    updated_at: string;
-    [key: string]: unknown; // This allows for additional properties...
+    messenger_url: string | null;
+    avatar?: string;
 }
