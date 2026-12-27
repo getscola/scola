@@ -37,7 +37,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
 
             <form className="flex flex-col gap-4" onSubmit={submit}>
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="email" className="text-[13px] font-medium leading-[19px] text-[#102A43]">
+                    <label htmlFor="email" className="text-[13px] leading-[19px] font-medium text-[#102A43]">
                         School Email
                     </label>
                     <input
@@ -53,7 +53,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="password" className="text-[13px] font-medium leading-[19px] text-[#102A43]">
+                    <label htmlFor="password" className="text-[13px] leading-[19px] font-medium text-[#102A43]">
                         New Password
                     </label>
                     <input
@@ -72,7 +72,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="password_confirmation" className="text-[13px] font-medium leading-[19px] text-[#102A43]">
+                    <label htmlFor="password_confirmation" className="text-[13px] leading-[19px] font-medium text-[#102A43]">
                         Confirm Password
                     </label>
                     <input

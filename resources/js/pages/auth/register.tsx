@@ -33,7 +33,7 @@ export default function Register() {
 
             <form className="flex flex-col gap-4" onSubmit={submit}>
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="name" className="text-[13px] font-medium leading-[19px] text-[#102a43]">
+                    <label htmlFor="name" className="text-[13px] leading-[19px] font-medium text-[#102a43]">
                         Full Name
                     </label>
                     <input
@@ -53,7 +53,7 @@ export default function Register() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="email" className="text-[13px] font-medium leading-[19px] text-[#102a43]">
+                    <label htmlFor="email" className="text-[13px] leading-[19px] font-medium text-[#102a43]">
                         School Email
                     </label>
                     <input
@@ -72,7 +72,7 @@ export default function Register() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="password" className="text-[13px] font-medium leading-[19px] text-[#102a43]">
+                    <label htmlFor="password" className="text-[13px] leading-[19px] font-medium text-[#102a43]">
                         Password
                     </label>
                     <input
@@ -87,14 +87,12 @@ export default function Register() {
                         placeholder="••••••••••"
                         className="h-10 w-full rounded-lg border border-[#d9e2ec] bg-[#ebf1f8] px-3 text-[13px] text-[#102a43] placeholder:text-[#486581] focus:border-[#1e3a5f] focus:bg-white focus:outline-none"
                     />
-                    <p className="text-[11px] leading-4 text-[#486581]">
-                        8+ chars, 1 letter, 1 number
-                    </p>
+                    <p className="text-[11px] leading-4 text-[#486581]">8+ chars, 1 letter, 1 number</p>
                     <InputError message={errors.password} />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="password_confirmation" className="text-[13px] font-medium leading-[19px] text-[#102a43]">
+                    <label htmlFor="password_confirmation" className="text-[13px] leading-[19px] font-medium text-[#102a43]">
                         Confirm Password
                     </label>
                     <input
@@ -122,7 +120,7 @@ export default function Register() {
                     <span>Create Account</span>
                 </button>
 
-                <p className="text-[12px] font-medium leading-[17px] text-[#486581]">
+                <p className="text-[12px] leading-[17px] font-medium text-[#486581]">
                     Already have an account?{' '}
                     <Link href={route('login')} tabIndex={6} className="font-semibold text-[#102A43] hover:underline">
                         Sign In

@@ -19,14 +19,12 @@ export default function ForgotPassword({ status }: { status?: string }) {
             <Head title="Forgot Password" />
 
             {status && (
-                <div className="rounded-lg border border-[#BCCCDC] bg-[#EAF6F0] px-3 py-2 text-[12px] font-medium text-[#1D5B45]">
-                    {status}
-                </div>
+                <div className="rounded-lg border border-[#BCCCDC] bg-[#EAF6F0] px-3 py-2 text-[12px] font-medium text-[#1D5B45]">{status}</div>
             )}
 
             <form className="flex flex-col gap-4" onSubmit={submit}>
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="email" className="text-[13px] font-medium leading-[19px] text-[#102A43]">
+                    <label htmlFor="email" className="text-[13px] leading-[19px] font-medium text-[#102A43]">
                         School Email
                     </label>
                     <input
@@ -52,7 +50,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     <span>Send Reset Link</span>
                 </button>
 
-                <p className="text-[12px] font-medium leading-[17px] text-[#486581]">
+                <p className="text-[12px] leading-[17px] font-medium text-[#486581]">
                     <Link href={route('login')} className="font-semibold text-[#102A43] hover:underline">
                         ← Back to Sign In
                     </Link>

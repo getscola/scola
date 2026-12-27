@@ -47,14 +47,12 @@ export default function Login({ status, canResetPassword }: LoginProps) {
             <Head title="Sign In" />
 
             {status && (
-                <div className="rounded-lg border border-[#d9e2ec] bg-[#e2f2eb] px-3 py-2 text-[12px] font-medium text-[#26634e]">
-                    {status}
-                </div>
+                <div className="rounded-lg border border-[#d9e2ec] bg-[#e2f2eb] px-3 py-2 text-[12px] font-medium text-[#26634e]">{status}</div>
             )}
 
             <form className="flex flex-col gap-4" onSubmit={submit}>
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="email" className="text-[13px] font-medium leading-[19px] text-[#102a43]">
+                    <label htmlFor="email" className="text-[13px] leading-[19px] font-medium text-[#102a43]">
                         School Email
                     </label>
                     <input
@@ -73,7 +71,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="password" className="text-[13px] font-medium leading-[19px] text-[#102a43]">
+                    <label htmlFor="password" className="text-[13px] leading-[19px] font-medium text-[#102a43]">
                         Password
                     </label>
                     <input
@@ -102,11 +100,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         <span>Remember Me</span>
                     </label>
                     {canResetPassword && (
-                        <Link
-                            href={route('password.request')}
-                            tabIndex={5}
-                            className="font-semibold text-[#102A43] hover:underline"
-                        >
+                        <Link href={route('password.request')} tabIndex={5} className="font-semibold text-[#102A43] hover:underline">
                             Forgot Password?
                         </Link>
                     )}
@@ -136,7 +130,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     <span>Continue with Google</span>
                 </a>
 
-                <p className="text-[12px] font-medium leading-[17px] text-[#486581]">
+                <p className="text-[12px] leading-[17px] font-medium text-[#486581]">
                     Don&apos;t have an account?{' '}
                     <Link href={route('register')} tabIndex={6} className="font-semibold text-[#102A43] hover:underline">
                         Register

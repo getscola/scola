@@ -10,12 +10,7 @@ interface InviteShowProps {
     errorState?: 'expired_or_revoked' | 'archived_group' | 'duplicate_join' | null;
 }
 
-export default function InviteShow({
-    code,
-    groupName = 'Capstone Group 4B',
-    invitedBy = 'M. Santos',
-    errorState = null,
-}: InviteShowProps) {
+export default function InviteShow({ code, groupName = 'Capstone Group 4B', invitedBy = 'M. Santos', errorState = null }: InviteShowProps) {
     const { auth } = usePage<SharedData>().props;
     const isSignedIn = Boolean(auth?.user);
     const normalized = code.trim().toUpperCase();
@@ -31,11 +26,7 @@ export default function InviteShow({
     return (
         <AuthLayout
             title={isSignedIn ? `Join "${groupName}"?` : "You're Invited to Join"}
-            description={
-                isSignedIn
-                    ? `Signed in as ${auth.user.name}. You will join as a Member.`
-                    : `${groupName} · Invited by ${invitedBy}`
-            }
+            description={isSignedIn ? `Signed in as ${auth.user.name}. You will join as a Member.` : `${groupName} · Invited by ${invitedBy}`}
         >
             <Head title={`Invite ${normalized}`} />
 
@@ -45,10 +36,7 @@ export default function InviteShow({
             </div>
 
             {resolvedError && (
-                <div
-                    role="alert"
-                    className="flex items-start gap-2.5 rounded-lg border border-[#D9B8B8] bg-[#FDF2F2] p-3 text-[12px] text-[#7A2020]"
-                >
+                <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-[#D9B8B8] bg-[#FDF2F2] p-3 text-[12px] text-[#7A2020]">
                     <AlertCircle className="mt-0.5 size-4 shrink-0" />
                     <div>
                         <p className="font-semibold">

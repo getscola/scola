@@ -155,9 +155,7 @@ export default function Dashboard({
                 {/* Editorial Greeting & Quick Action */}
                 <header className="flex flex-col gap-4 border-b border-[#E3ECF6] pb-5 sm:flex-row sm:items-end sm:justify-between">
                     <div className="flex flex-col gap-1.5">
-                        <h1 className="text-[22px] font-semibold tracking-tight text-[#102A43] md:text-[26px]">
-                            Welcome back, {firstName}
-                        </h1>
+                        <h1 className="text-[22px] font-semibold tracking-tight text-[#102A43] md:text-[26px]">Welcome back, {firstName}</h1>
                         <p className="text-[13px] text-[#486581]">
                             Your assigned tasks, pending reviews, and unread alerts across your active groups.
                         </p>
@@ -170,9 +168,7 @@ export default function Dashboard({
                         >
                             <Bell className="size-4 text-[#7899B5]" />
                             <span>Unread Alerts</span>
-                            <span className="rounded-full bg-[#102A43] px-2 py-0.5 text-[11px] font-semibold text-white">
-                                {unreadAlertsCount}
-                            </span>
+                            <span className="rounded-full bg-[#102A43] px-2 py-0.5 text-[11px] font-semibold text-white">{unreadAlertsCount}</span>
                         </Link>
                         <Link
                             href="/groups"
@@ -189,9 +185,7 @@ export default function Dashboard({
                     <div className="flex items-center justify-between rounded-xl border border-[#BCCCDC] bg-white p-4">
                         <div>
                             <p className="text-[12px] font-medium text-[#486581]">My Assigned Tasks</p>
-                            <p className="mt-1 text-[24px] font-semibold tracking-tight text-[#102A43]">
-                                {assignedTasks.length}
-                            </p>
+                            <p className="mt-1 text-[24px] font-semibold tracking-tight text-[#102A43]">{assignedTasks.length}</p>
                         </div>
                         <div className="flex size-10 items-center justify-center rounded-lg bg-[#E3ECF6] text-[#102A43]">
                             <ClipboardList className="size-5" />
@@ -201,9 +195,7 @@ export default function Dashboard({
                     <div className="flex items-center justify-between rounded-xl border border-[#BCCCDC] bg-white p-4">
                         <div>
                             <p className="text-[12px] font-medium text-[#486581]">My Pending Reviews</p>
-                            <p className="mt-1 text-[24px] font-semibold tracking-tight text-[#102A43]">
-                                {pendingReviews.length}
-                            </p>
+                            <p className="mt-1 text-[24px] font-semibold tracking-tight text-[#102A43]">{pendingReviews.length}</p>
                         </div>
                         <div className="flex size-10 items-center justify-center rounded-lg bg-[#E3ECF6] text-[#102A43]">
                             <CheckCircle2 className="size-5" />
@@ -213,9 +205,7 @@ export default function Dashboard({
                     <div className="flex items-center justify-between rounded-xl border border-[#BCCCDC] bg-white p-4">
                         <div>
                             <p className="text-[12px] font-medium text-[#486581]">Unread Alerts</p>
-                            <p className="mt-1 text-[24px] font-semibold tracking-tight text-[#102A43]">
-                                {unreadAlertsCount}
-                            </p>
+                            <p className="mt-1 text-[24px] font-semibold tracking-tight text-[#102A43]">{unreadAlertsCount}</p>
                         </div>
                         <div className="flex size-10 items-center justify-center rounded-lg bg-[#E3ECF6] text-[#102A43]">
                             <Bell className="size-5" />
@@ -232,9 +222,7 @@ export default function Dashboard({
                                 <h2 className="text-[15px] font-semibold text-[#102A43]">My Assigned Tasks</h2>
                                 <p className="text-[12px] text-[#7899B5]">Strictly your own tasks across groups</p>
                             </div>
-                            <span className="rounded-md bg-[#E3ECF6] px-2.5 py-1 text-[11px] font-medium text-[#102A43]">
-                                Private view
-                            </span>
+                            <span className="rounded-md bg-[#E3ECF6] px-2.5 py-1 text-[11px] font-medium text-[#102A43]">Private view</span>
                         </div>
 
                         {assignedTasks.length === 0 ? (
@@ -254,24 +242,20 @@ export default function Dashboard({
                                             className="group flex flex-col gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-[#E3ECF6]/40 sm:flex-row sm:items-center sm:justify-between"
                                         >
                                             <div className="min-w-0">
-                                                <p className="truncate text-[14px] font-medium text-[#102A43] group-hover:underline">
-                                                    {task.title}
-                                                </p>
+                                                <p className="truncate text-[14px] font-medium text-[#102A43] group-hover:underline">{task.title}</p>
                                                 <p className="mt-0.5 text-[12px] text-[#486581]">
                                                     {task.groupName} · {task.projectName}
                                                     {task.roleName ? ` · ${task.roleName}` : ''}
                                                 </p>
                                             </div>
-                                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                            <div className="flex shrink-0 flex-wrap items-center gap-2">
                                                 <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${priorityStyle(task.priority)}`}>
                                                     {task.priority}
                                                 </span>
                                                 <span className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusStyle(task.status)}`}>
                                                     {task.status}
                                                 </span>
-                                                <span className="text-[12px] font-medium text-[#486581]">
-                                                    Due {task.dueDate}
-                                                </span>
+                                                <span className="text-[12px] font-medium text-[#486581]">Due {task.dueDate}</span>
                                             </div>
                                         </Link>
                                     </li>
@@ -293,19 +277,18 @@ export default function Dashboard({
                             {pendingReviews.length === 0 ? (
                                 <div className="rounded-lg border border-dashed border-[#BCCCDC] bg-[#F7FAFC] px-4 py-8 text-center">
                                     <p className="text-[13px] font-medium text-[#102A43]">No pending reviews</p>
-                                    <p className="mt-1 text-[12px] text-[#486581]">
-                                        You are all caught up on assigned task reviews.
-                                    </p>
+                                    <p className="mt-1 text-[12px] text-[#486581]">You are all caught up on assigned task reviews.</p>
                                 </div>
                             ) : (
                                 <ul className="flex flex-col divide-y divide-[#E3ECF6]">
                                     {pendingReviews.map((review) => (
-                                        <li key={review.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                                        <li
+                                            key={review.id}
+                                            className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                                        >
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-2">
-                                                    <p className="truncate text-[13px] font-semibold text-[#102A43]">
-                                                        {review.taskTitle}
-                                                    </p>
+                                                    <p className="truncate text-[13px] font-semibold text-[#102A43]">{review.taskTitle}</p>
                                                     <span className="rounded bg-[#E3ECF6] px-1.5 py-0.5 text-[10px] font-semibold text-[#102A43]">
                                                         {review.batchVersion}
                                                     </span>

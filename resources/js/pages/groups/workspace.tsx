@@ -1,14 +1,7 @@
 import { ResponsiveModal } from '@/components/responsive-modal';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import {
-    type CustomRole,
-    type GroupProject,
-    type ScolaTask,
-    type TaskPriority,
-    type TaskStatus,
-    type WorkspacePermissions,
-} from '@/types/scola';
+import { type CustomRole, type GroupProject, type ScolaTask, type TaskPriority, type TaskStatus, type WorkspacePermissions } from '@/types/scola';
 import { Head, Link } from '@inertiajs/react';
 import { Calendar, Eye, Filter, Plus, Settings, User } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
@@ -257,9 +250,7 @@ export default function GroupWorkspace({
                 className="flex flex-col gap-3 rounded-xl border border-[#BCCCDC] bg-white p-3.5 transition-colors hover:border-[#7899B5]"
             >
                 <div className="flex items-start justify-between gap-2">
-                    <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${priorityBadgeClass(task.priority)}`}>
-                        {task.priority}
-                    </span>
+                    <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${priorityBadgeClass(task.priority)}`}>{task.priority}</span>
                     {task.roleName && (
                         <span className="rounded border border-[#E3ECF6] bg-[#F7FAFC] px-2 py-0.5 text-[11px] font-medium text-[#486581]">
                             {task.roleName}
@@ -268,7 +259,7 @@ export default function GroupWorkspace({
                 </div>
 
                 <div>
-                    <h3 className="text-[14px] font-semibold leading-snug text-[#102A43]">{task.title}</h3>
+                    <h3 className="text-[14px] leading-snug font-semibold text-[#102A43]">{task.title}</h3>
                     <p className="mt-1 truncate text-[12px] text-[#7899B5]">{task.projectName}</p>
                 </div>
 
@@ -306,16 +297,10 @@ export default function GroupWorkspace({
                 <header className="flex flex-col gap-4 border-b border-[#E3ECF6] pb-5 lg:flex-row lg:items-end lg:justify-between">
                     <div className="flex flex-col gap-1.5">
                         {permissions.isGroupLeader && (
-                            <span className="w-fit rounded-full bg-[#102A43] px-2.5 py-0.5 text-[11px] font-medium text-white">
-                                Group Leader
-                            </span>
+                            <span className="w-fit rounded-full bg-[#102A43] px-2.5 py-0.5 text-[11px] font-medium text-white">Group Leader</span>
                         )}
-                        <h1 className="text-[22px] font-semibold tracking-tight text-[#102A43] md:text-[26px]">
-                            {resolvedGroupName}
-                        </h1>
-                        <p className="text-[13px] text-[#486581]">
-                            Project task board across To Do, In Progress, For Review, and Completed stages.
-                        </p>
+                        <h1 className="text-[22px] font-semibold tracking-tight text-[#102A43] md:text-[26px]">{resolvedGroupName}</h1>
+                        <p className="text-[13px] text-[#486581]">Project task board across To Do, In Progress, For Review, and Completed stages.</p>
                     </div>
 
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -345,13 +330,17 @@ export default function GroupWorkspace({
                     <div className="flex items-start gap-2.5 rounded-xl border border-[#BCCCDC] bg-[#E3ECF6]/50 px-4 py-3 text-[13px] text-[#102A43]">
                         <Eye className="mt-0.5 size-4 shrink-0 text-[#7899B5]" />
                         <span>
-                            <strong>Read-Only Viewer Mode:</strong> You have approved read-only access to this board. Task editing and status mutations are disabled.
+                            <strong>Read-Only Viewer Mode:</strong> You have approved read-only access to this board. Task editing and status
+                            mutations are disabled.
                         </span>
                     </div>
                 )}
 
                 {/* Filter Bar (Project, Role, Status) */}
-                <section aria-label="Task filters" className="flex flex-col gap-3 rounded-xl border border-[#BCCCDC] bg-[#F7FAFC] p-3.5 md:flex-row md:flex-wrap md:items-center md:justify-between">
+                <section
+                    aria-label="Task filters"
+                    className="flex flex-col gap-3 rounded-xl border border-[#BCCCDC] bg-[#F7FAFC] p-3.5 md:flex-row md:flex-wrap md:items-center md:justify-between"
+                >
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#486581]">
                             <Filter className="size-3.5 text-[#7899B5]" />
@@ -444,9 +433,7 @@ export default function GroupWorkspace({
                                     aria-selected={isActive}
                                     onClick={() => setMobileActiveColumn(col)}
                                     className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3.5 text-[13px] font-medium transition-colors ${
-                                        isActive
-                                            ? 'bg-[#102A43] text-white'
-                                            : 'border border-[#BCCCDC] bg-white text-[#486581]'
+                                        isActive ? 'bg-[#102A43] text-white' : 'border border-[#BCCCDC] bg-white text-[#486581]'
                                     }`}
                                 >
                                     <span>{col}</span>
@@ -479,10 +466,7 @@ export default function GroupWorkspace({
                     {visibleColumns.map((col) => {
                         const colTasks = filteredTasks.filter((t) => t.status === col);
                         return (
-                            <section
-                                key={col}
-                                className="flex flex-col gap-3 rounded-xl border border-[#BCCCDC] bg-[#F7FAFC] p-3.5"
-                            >
+                            <section key={col} className="flex flex-col gap-3 rounded-xl border border-[#BCCCDC] bg-[#F7FAFC] p-3.5">
                                 <div className="flex items-center justify-between border-b border-[#E3ECF6] pb-2.5">
                                     <h2 className="text-[13px] font-semibold tracking-tight text-[#102A43]">{col}</h2>
                                     <span className="rounded-full bg-[#E3ECF6] px-2 py-0.5 text-[11px] font-semibold text-[#102A43]">

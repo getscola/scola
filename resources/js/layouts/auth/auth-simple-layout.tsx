@@ -10,12 +10,7 @@ interface AuthLayoutProps {
     headerAction?: ReactNode;
 }
 
-export default function AuthSimpleLayout({
-    children,
-    title,
-    description,
-    headerAction,
-}: AuthLayoutProps) {
+export default function AuthSimpleLayout({ children, title, description, headerAction }: AuthLayoutProps) {
     return (
         <PublicLayout
             rightActions={
@@ -33,16 +28,8 @@ export default function AuthSimpleLayout({
                 <div className="flex w-full max-w-[416px] flex-col gap-4 rounded-xl border border-[#d9e2ec] bg-white p-7 shadow-[0px_4px_12px_-2px_#00000014]">
                     {(title || description) && (
                         <div className="flex flex-col gap-1.5">
-                            {title && (
-                                <h1 className="text-[22px] font-bold leading-8 text-[#102a43]">
-                                    {title}
-                                </h1>
-                            )}
-                            {description && (
-                                <p className="text-[13px] leading-[19px] text-[#486581]">
-                                    {description}
-                                </p>
-                            )}
+                            {title && <h1 className="text-[22px] leading-8 font-bold text-[#102a43]">{title}</h1>}
+                            {description && <p className="text-[13px] leading-[19px] text-[#486581]">{description}</p>}
                         </div>
                     )}
                     {children}

@@ -88,7 +88,7 @@ export function AppSidebar() {
                                             </span>
                                             {item.badge && (
                                                 <span
-                                                    className={`ml-auto rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none ${
+                                                    className={`ml-auto rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold ${
                                                         active ? 'bg-white/20 text-white' : 'bg-[#E3ECF6] text-[#102A43]'
                                                     }`}
                                                 >
@@ -105,7 +105,7 @@ export function AppSidebar() {
 
                 {activeGroupId && (
                     <SidebarGroup className="mt-4 border-t border-[#E3ECF6] px-0 pt-3">
-                        <SidebarGroupLabel className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#7899B5]">
+                        <SidebarGroupLabel className="px-3 text-[11px] font-semibold tracking-wider text-[#7899B5] uppercase">
                             Active Group
                         </SidebarGroupLabel>
                         <SidebarMenu className="mt-1 gap-1">

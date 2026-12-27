@@ -8,7 +8,8 @@
 
 @theme {
     --font-sans:
-        'Inter', -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        'Inter', -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -158,21 +159,21 @@
 }
 
 :root {
-    --scola-navy: #102A43;
-    --scola-navy-hover: #0B1F33;
-    --scola-slate: #7899B5;
-    --scola-mist-border: #BCCCDC;
-    --scola-mist-surface: #E3ECF6;
-    --scola-bg-canvas: #FFFFFF;
-    --scola-bg-surface: #FFFFFF;
-    --scola-bg-subtle: #F7FAFC;
-    --scola-border-subtle: #D9E2EC;
-    --scola-border-strong: #BCCCDC;
-    --scola-text-primary: #102A43;
+    --scola-navy: #102a43;
+    --scola-navy-hover: #0b1f33;
+    --scola-slate: #7899b5;
+    --scola-mist-border: #bcccdc;
+    --scola-mist-surface: #e3ecf6;
+    --scola-bg-canvas: #ffffff;
+    --scola-bg-surface: #ffffff;
+    --scola-bg-subtle: #f7fafc;
+    --scola-border-subtle: #d9e2ec;
+    --scola-border-strong: #bcccdc;
+    --scola-text-primary: #102a43;
     --scola-text-secondary: #486581;
-    --scola-text-muted: #627D98;
-    --scola-brand-primary: #102A43;
-    --scola-brand-primary-soft: #E3ECF6;
+    --scola-text-muted: #627d98;
+    --scola-brand-primary: #102a43;
+    --scola-brand-primary-soft: #e3ecf6;
 }
 
 .font-mono-code {

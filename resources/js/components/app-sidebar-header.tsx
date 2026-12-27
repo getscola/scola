@@ -32,9 +32,7 @@ export function AppSidebarHeader({ breadcrumbs = [], backHref, unreadCount = 3 }
                     <SidebarTrigger className="hidden size-9 items-center justify-center rounded-lg text-[#102A43] hover:bg-[#E3ECF6] md:inline-flex" />
                 )}
 
-                <span className="truncate text-[15px] font-semibold tracking-tight text-[#102A43] md:hidden">
-                    {mobileTitle}
-                </span>
+                <span className="truncate text-[15px] font-semibold tracking-tight text-[#102A43] md:hidden">{mobileTitle}</span>
 
                 <div className="hidden min-w-0 md:block">
                     <Breadcrumbs breadcrumbs={breadcrumbs} />

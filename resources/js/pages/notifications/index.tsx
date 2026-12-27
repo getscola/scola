@@ -4,9 +4,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useState } from 'react';
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Notifications', href: '/notifications' },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Notifications', href: '/notifications' }];
 
 interface AlertItem {
     id: string;

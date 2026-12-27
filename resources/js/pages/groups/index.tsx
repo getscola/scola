@@ -6,9 +6,7 @@ import { Head, Link } from '@inertiajs/react';
 import { AlertCircle, Archive, ArrowRight, FolderKanban, KeyRound, Plus, Settings, Users } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'My Groups', href: '/groups' },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'My Groups', href: '/groups' }];
 
 interface GroupsIndexProps {
     initialGroups?: GroupSummary[];
@@ -95,10 +93,11 @@ export default function GroupsIndex({ initialGroups = DEFAULT_GROUPS, flashError
             setCreateError('Please enter a group name.');
             return;
         }
-        const slug = trimmed
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/(^-|-$)/g, '') || `group-${Date.now()}`;
+        const slug =
+            trimmed
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/(^-|-$)/g, '') || `group-${Date.now()}`;
 
         setGroups((prev) => [
             {
@@ -245,9 +244,7 @@ export default function GroupsIndex({ initialGroups = DEFAULT_GROUPS, flashError
                                 >
                                     <div className="flex flex-col gap-2">
                                         <div className="flex items-start justify-between gap-2">
-                                            <h3 className="text-[15px] font-semibold leading-snug text-[#102A43]">
-                                                {group.name}
-                                            </h3>
+                                            <h3 className="text-[15px] leading-snug font-semibold text-[#102A43]">{group.name}</h3>
                                             <span
                                                 className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${
                                                     group.isLeader
@@ -290,7 +287,7 @@ export default function GroupsIndex({ initialGroups = DEFAULT_GROUPS, flashError
                     <div className="flex items-center gap-2">
                         <Archive className="size-4 text-[#7899B5]" />
                         <h2 className="text-[15px] font-semibold text-[#102A43]">Archived Groups</h2>
-                        <span className="rounded-full bg-[#F7FAFC] px-2 py-0.5 text-[11px] font-semibold text-[#486581] border border-[#E3ECF6]">
+                        <span className="rounded-full border border-[#E3ECF6] bg-[#F7FAFC] px-2 py-0.5 text-[11px] font-semibold text-[#486581]">
                             {archivedGroups.length}
                         </span>
                     </div>
@@ -389,16 +386,13 @@ export default function GroupsIndex({ initialGroups = DEFAULT_GROUPS, flashError
                                 if (joinError) setJoinError(null);
                             }}
                             placeholder="SCOLA-8F2K-991A"
-                            className="font-mono-code h-11 w-full rounded-lg border border-[#BCCCDC] bg-white px-3 text-[14px] uppercase text-[#102A43] placeholder:normal-case placeholder:text-[#7899B5] focus:border-[#102A43] focus:outline-none sm:h-10 sm:text-[13px]"
+                            className="font-mono-code h-11 w-full rounded-lg border border-[#BCCCDC] bg-white px-3 text-[14px] text-[#102A43] uppercase placeholder:text-[#7899B5] placeholder:normal-case focus:border-[#102A43] focus:outline-none sm:h-10 sm:text-[13px]"
                         />
                     </div>
 
                     {/* Inline Validation States (Expired/Revoked, Archived Group, Duplicate Join — NO Full Group) */}
                     {joinError && (
-                        <div
-                            role="alert"
-                            className="flex items-start gap-2.5 rounded-lg border border-[#D9B8B8] bg-[#FDF2F2] p-3 text-[#7A2020]"
-                        >
+                        <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-[#D9B8B8] bg-[#FDF2F2] p-3 text-[#7A2020]">
                             <AlertCircle className="mt-0.5 size-4 shrink-0" />
                             <div className="text-[12px] leading-relaxed">
                                 <p className="font-semibold">{JOIN_ERROR_COPY[joinError].title}</p>
@@ -412,9 +406,7 @@ export default function GroupsIndex({ initialGroups = DEFAULT_GROUPS, flashError
                             <Users className="size-3.5 text-[#7899B5]" />
                             <span>Validation states supported:</span>
                         </div>
-                        <p className="mt-1">
-                            Expired/Revoked code, Archived group, and Duplicate join (groups have no member limit).
-                        </p>
+                        <p className="mt-1">Expired/Revoked code, Archived group, and Duplicate join (groups have no member limit).</p>
                     </div>
 
                     <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">

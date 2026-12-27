@@ -19,7 +19,7 @@ export function ResponsiveModal({ open, onOpenChange, title, description, childr
             <Sheet open={open} onOpenChange={onOpenChange}>
                 <SheetContent
                     side="bottom"
-                    className="max-h-[90vh] overflow-y-auto rounded-t-2xl border-t border-[#BCCCDC] bg-white px-4 pb-8 pt-6 text-[#102A43]"
+                    className="max-h-[90vh] overflow-y-auto rounded-t-2xl border-t border-[#BCCCDC] bg-white px-4 pt-6 pb-8 text-[#102A43]"
                 >
                     <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#BCCCDC]" />
                     <SheetHeader className="text-left">

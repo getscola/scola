@@ -135,9 +135,7 @@ export default function GroupSettings({
                     return {
                         ...m,
                         roleIds,
-                        roleLeaderForIds: currentlyLeader
-                            ? m.roleLeaderForIds.filter((id) => id !== roleId)
-                            : [...m.roleLeaderForIds, roleId],
+                        roleLeaderForIds: currentlyLeader ? m.roleLeaderForIds.filter((id) => id !== roleId) : [...m.roleLeaderForIds, roleId],
                     };
                 }
                 // Enforce single Role Leader per custom role
@@ -227,9 +225,7 @@ export default function GroupSettings({
                 {/* Header */}
                 <header className="flex flex-col gap-4 border-b border-[#E3ECF6] pb-5 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <h1 className="text-[22px] font-semibold tracking-tight text-[#102A43] md:text-[26px]">
-                            Members &amp; Custom Roles
-                        </h1>
+                        <h1 className="text-[22px] font-semibold tracking-tight text-[#102A43] md:text-[26px]">Members &amp; Custom Roles</h1>
                         <p className="mt-1 text-[13px] text-[#486581]">
                             Manage active members, peer Messenger links, custom role assignments, Role Leaders, and invite codes.
                         </p>
@@ -263,13 +259,9 @@ export default function GroupSettings({
                         <div className="flex items-center gap-2">
                             <Users className="size-4 text-[#7899B5]" />
                             <h2 className="text-[15px] font-semibold text-[#102A43]">Active Members</h2>
-                            <span className="rounded-full bg-[#E3ECF6] px-2 py-0.5 text-[11px] font-semibold text-[#102A43]">
-                                {members.length}
-                            </span>
+                            <span className="rounded-full bg-[#E3ECF6] px-2 py-0.5 text-[11px] font-semibold text-[#102A43]">{members.length}</span>
                         </div>
-                        <span className="text-[12px] text-[#7899B5]">
-                            Peer Messenger links are visible only to active group members
-                        </span>
+                        <span className="text-[12px] text-[#7899B5]">Peer Messenger links are visible only to active group members</span>
                     </div>
 
                     {members.length === 0 ? (
@@ -280,7 +272,7 @@ export default function GroupSettings({
                             <div className="hidden overflow-x-auto md:block">
                                 <table className="w-full border-collapse text-left">
                                     <thead>
-                                        <tr className="border-b border-[#E3ECF6] text-[11px] font-semibold uppercase tracking-wider text-[#7899B5]">
+                                        <tr className="border-b border-[#E3ECF6] text-[11px] font-semibold tracking-wider text-[#7899B5] uppercase">
                                             <th className="py-2.5 pr-4">Member</th>
                                             <th className="px-3 py-2.5">Messenger</th>
                                             <th className="px-3 py-2.5">Assigned Roles</th>
@@ -378,7 +370,9 @@ export default function GroupSettings({
                                                                                     : 'border border-[#BCCCDC] bg-white text-[#486581] hover:bg-[#E3ECF6] hover:text-[#102A43]'
                                                                             }`}
                                                                         >
-                                                                            <span>Role Leader ({rName}): {isLead ? 'ON' : 'OFF'}</span>
+                                                                            <span>
+                                                                                Role Leader ({rName}): {isLead ? 'ON' : 'OFF'}
+                                                                            </span>
                                                                         </button>
                                                                     );
                                                                 })}
@@ -395,10 +389,7 @@ export default function GroupSettings({
                             {/* Mobile (<md) Stacked Member Cards */}
                             <div className="flex flex-col gap-3 md:hidden">
                                 {members.map((member) => (
-                                    <article
-                                        key={member.id}
-                                        className="flex flex-col gap-3 rounded-xl border border-[#BCCCDC] bg-[#F7FAFC] p-3.5"
-                                    >
+                                    <article key={member.id} className="flex flex-col gap-3 rounded-xl border border-[#BCCCDC] bg-[#F7FAFC] p-3.5">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
                                                 <p className="truncate text-[14px] font-semibold text-[#102A43]">{member.name}</p>
@@ -429,9 +420,7 @@ export default function GroupSettings({
                                         </div>
 
                                         <div className="flex flex-col gap-2 border-t border-[#E3ECF6] pt-2.5">
-                                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#7899B5]">
-                                                Custom Roles
-                                            </span>
+                                            <span className="text-[11px] font-semibold tracking-wider text-[#7899B5] uppercase">Custom Roles</span>
                                             <div className="flex flex-wrap gap-1.5">
                                                 {roles.map((role) => {
                                                     const assigned = member.roleIds.includes(role.id);
@@ -467,9 +456,7 @@ export default function GroupSettings({
                                                             onClick={() => toggleRoleLeader(member.id, roleId)}
                                                             aria-pressed={isLead}
                                                             className={`inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg px-3 text-[12px] font-semibold ${
-                                                                isLead
-                                                                    ? 'bg-[#102A43] text-white'
-                                                                    : 'border border-[#BCCCDC] bg-white text-[#102A43]'
+                                                                isLead ? 'bg-[#102A43] text-white' : 'border border-[#BCCCDC] bg-white text-[#102A43]'
                                                             }`}
                                                         >
                                                             Role Leader ({rName}): {isLead ? 'ON' : 'OFF'}

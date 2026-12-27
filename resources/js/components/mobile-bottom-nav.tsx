@@ -49,7 +49,7 @@ export function MobileBottomNav({ unreadCount = 3 }: { unreadCount?: number }) {
                     <span className="relative flex items-center justify-center">
                         <tab.icon className="size-5" />
                         {tab.badge ? (
-                            <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#102A43] px-1 text-[10px] font-semibold text-white">
+                            <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#102A43] px-1 text-[10px] font-semibold text-white">
                                 {tab.badge}
                             </span>
                         ) : null}

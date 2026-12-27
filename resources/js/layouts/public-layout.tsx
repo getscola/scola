@@ -9,11 +9,7 @@ interface PublicLayoutProps {
     showSupportIcon?: boolean;
 }
 
-export default function PublicLayout({
-    children,
-    rightActions,
-    showSupportIcon = false,
-}: PublicLayoutProps) {
+export default function PublicLayout({ children, rightActions, showSupportIcon = false }: PublicLayoutProps) {
     const isHome = usePage().url === '/';
 
     return (
@@ -37,11 +33,9 @@ export default function PublicLayout({
                         <a
                             href="#support"
                             onClick={(e) => e.preventDefault()}
-                            className="hidden items-center gap-1.5 text-[13px] font-medium leading-[19px] text-[#486581] hover:text-[#102A43] sm:inline-flex"
+                            className="hidden items-center gap-1.5 text-[13px] leading-[19px] font-medium text-[#486581] hover:text-[#102A43] sm:inline-flex"
                         >
-                            {showSupportIcon && (
-                                <img src="/assets/support-icon.svg" alt="" className="size-[15px] shrink-0" />
-                            )}
+                            {showSupportIcon && <img src="/assets/support-icon.svg" alt="" className="size-[15px] shrink-0" />}
                             <span>Messenger Support ↗</span>
                         </a>
                     </nav>

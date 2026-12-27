@@ -25,14 +25,12 @@ export default function Welcome() {
         {
             title: 'Review Flow',
             icon: '/assets/review-icon.svg',
-            description:
-                'Structured To Do → In Progress → For Review → Completed workflow with versioned file batches and written reopen reasons.',
+            description: 'Structured To Do → In Progress → For Review → Completed workflow with versioned file batches and written reopen reasons.',
         },
         {
             title: 'Fair Decisions',
             icon: '/assets/decisions-icon.svg',
-            description:
-                'Secret-ballot group polls and willing-candidate leader elections with hidden live tallies until voting closes.',
+            description: 'Secret-ballot group polls and willing-candidate leader elections with hidden live tallies until voting closes.',
         },
     ];
 
@@ -68,8 +66,8 @@ export default function Welcome() {
                     )
                 }
             >
-                <section className="flex flex-col items-center gap-6 bg-white px-6 pb-14 pt-14 text-center md:px-18 md:pt-16">
-                    <h1 className="max-w-[760px] text-[32px] font-bold leading-[1.18] tracking-[-0.02em] text-[#102a43] md:text-[46px]">
+                <section className="flex flex-col items-center gap-6 bg-white px-6 pt-14 pb-14 text-center md:px-18 md:pt-16">
+                    <h1 className="max-w-[760px] text-[32px] leading-[1.18] font-bold tracking-[-0.02em] text-[#102a43] md:text-[46px]">
                         Academic Group Work,
                         <br />
                         Structured &amp; Private
@@ -107,9 +105,7 @@ export default function Welcome() {
                     >
                         <div className="flex shrink-0 items-center gap-2">
                             <img src="/assets/invite-key-icon.svg" alt="" className="size-4" />
-                            <span className="text-[13px] font-semibold leading-[19px] text-[#102a43]">
-                                Have an invite code?
-                            </span>
+                            <span className="text-[13px] leading-[19px] font-semibold text-[#102a43]">Have an invite code?</span>
                         </div>
                         <input
                             type="text"
@@ -136,7 +132,7 @@ export default function Welcome() {
                     )}
                 </section>
 
-                <section className="flex-1 bg-white px-6 pb-14 pt-3 md:px-14">
+                <section className="flex-1 bg-white px-6 pt-3 pb-14 md:px-14">
                     <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                         {features.map((feature) => (
                             <div
@@ -147,12 +143,8 @@ export default function Welcome() {
                                     <img src={feature.icon} alt="" className="size-5" />
                                 </div>
                                 <div className="flex flex-col gap-1.5">
-                                    <h2 className="text-[17px] font-semibold leading-[25px] text-[#102a43]">
-                                        {feature.title}
-                                    </h2>
-                                    <p className="text-[13px] leading-5 text-[#486581]">
-                                        {feature.description}
-                                    </p>
+                                    <h2 className="text-[17px] leading-[25px] font-semibold text-[#102a43]">{feature.title}</h2>
+                                    <p className="text-[13px] leading-5 text-[#486581]">{feature.description}</p>
                                 </div>
                             </div>
                         ))}
