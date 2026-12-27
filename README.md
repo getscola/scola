@@ -1,8 +1,8 @@
 <div align="center">
 
-  <img src=".github/assets/scola-logo.png" alt="SCOLA" width="220">
+  <img src=".github/assets/scola-logo.png" alt="SCOLA" width="120">
 
-  <p><strong>Student Collaboration and Learning Application</strong></p>
+  <h1>SCOLA</h1>
 
   <p>A privacy-first web workspace for student project groups of one or more members, with role-scoped task visibility, versioned submissions, review workflows, and secret-ballot decisions.</p>
 
