@@ -1,9 +1,6 @@
 <div align="center">
 
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/scola-lockup-dark.svg">
-    <img src=".github/assets/scola-lockup-light.svg" alt="SCOLA" width="240">
-  </picture>
+  <img src=".github/assets/scola-logo.png" alt="SCOLA" width="220">
 
   <p><strong>Student Collaboration and Learning Application</strong></p>
 

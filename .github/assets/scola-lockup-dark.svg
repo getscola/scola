@@ -1,7 +1,0 @@
-<svg width="212" height="48" viewBox="0 0 212 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <g transform="scale(0.75)">
-    <path d="M46.8 17.2 A21 21 0 1 0 46.8 46.8" stroke="#E3ECF6" stroke-width="6" stroke-linecap="round" fill="none"/>
-    <path d="M39.5 22.5 C37.5 19.5 26.5 19.5 26.5 25.5 C26.5 31.5 39.5 31.5 39.5 38.5 C39.5 44.5 28.5 44.5 26.5 41.5" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" fill="none"/>
-  </g>
-  <text x="62" y="34" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="30" font-weight="700" letter-spacing="1.2" fill="#FFFFFF">SCOLA</text>
-</svg>
