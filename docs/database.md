@@ -1,7 +1,7 @@
 # Scola Database Schema Design
 
-**Date:** 2026-12-25
-**Status:** Proposed Schema
+**Date:** 2026-12-27
+**Status:** Active Schema Baseline
 **Target Database:** PostgreSQL on Neon
 
 ---
@@ -10,7 +10,7 @@
 
 Scola uses 22 linked relational domain tables organized across four functional areas: identity and groups, projects and tasks, requests and alerts, and optional group decisions. Alongside these 22 domain tables, the database also stores standard framework support tables for user sessions and password reset tokens. Every table enforces foreign key integrity and strict uniqueness rules at the database level so privacy, membership uniqueness, and secret-ballot voting cannot be bypassed.
 
-For how the server enforces task privacy, transactions, and private file storage on top of this schema, see the [Scola System Architecture](architecture.md).
+For how the server enforces task privacy, transactions, and private file storage on top of this schema, see the [Scola System Architecture](architecture.md). For project scope and requirements, see the [SCOLA Software Requirements Specification](https://docs.google.com/document/d/1Q9po00n8O5n2Uw06qL_e5_m5qh9AbQwevi8s83K5wRs/edit?tab=t.wdva7nqwa6kk). For use case diagrams and workflow specifications, see the [SCOLA Docs Repository](https://github.com/getscola/scola-docs).
 
 ---
 
@@ -78,10 +78,13 @@ Stores student accounts and sign-in credentials.
 | email | short text | required, unique | School email address |
 | email_verified_at | timestamp | nullable | Time email was verified |
 | password | short text | nullable | One-way hashed password, null for Google-only sign-in |
+| remember_token | short text | nullable | Persistent session token for remember-me sign-in |
 | google_id | short text | nullable, unique | Verified Google account identifier |
 | messenger_url | short text | nullable | Optional personal Messenger link |
 | created_at | timestamp | required | Record creation time |
 | updated_at | timestamp | required | Last update time |
+
+A case-insensitive unique index on the lowercase email value prevents duplicate accounts that differ only by letter case.
 
 ### groups
 Stores student project groups with flexible membership of 1 or more active members and no upper limit.
@@ -117,6 +120,7 @@ Stores expiring invite codes and links for joining a group.
 | :--- | :--- | :--- | :--- |
 | id | big integer | primary key | Unique invitation identifier |
 | group_id | big integer | required, foreign key to groups, cascade delete | Target group |
+| created_by | big integer | nullable, foreign key to users, set null on delete | Leader who generated the invite |
 | code | short text | required, unique | Shareable join code |
 | expires_at | timestamp | required | Expiration deadline |
 | revoked_at | timestamp | nullable | Time the invite was invalidated or revoked |
@@ -158,7 +162,9 @@ Tracks high-level leadership and membership role history inside each group.
 | id | big integer | primary key | Unique history identifier |
 | group_id | big integer | required, foreign key to groups, cascade delete | Target group |
 | user_id | big integer | required, foreign key to users, cascade delete | Target user |
-| role_name | short text | required | Assigned role label |
+| role_name | short text | required | Assigned role label such as Group Leader or Group Member |
+| assigned_by | big integer | nullable, foreign key to users, set null on delete | Leader or system actor recording the change |
+| ended_at | timestamp | nullable | Time the high-level role ended |
 | created_at | timestamp | required | Assignment time |
 | updated_at | timestamp | required | Last update time |
 
@@ -174,6 +180,7 @@ Stores project containers inside a group.
 | id | big integer | primary key | Internal unique project identifier |
 | public_id | short text | required, unique | Opaque universally unique identifier used in web links |
 | group_id | big integer | required, foreign key to groups, cascade delete | Owning group |
+| created_by | big integer | nullable, foreign key to users, set null on delete | Leader who created the project |
 | title | short text | required | Project title |
 | description | long text | nullable | Project summary |
 | target_deadline | date | nullable | Target completion date |
@@ -190,6 +197,7 @@ Stores single-person work items inside a project.
 | public_id | short text | required, unique | Opaque universally unique identifier used in web links |
 | project_id | big integer | required, foreign key to projects, cascade delete | Parent project |
 | role_id | big integer | nullable, foreign key to group_roles, set null on delete | Optional custom group role |
+| created_by | big integer | nullable, foreign key to users, set null on delete | Leader or Role Leader who created the task |
 | reviewer_user_id | big integer | nullable, foreign key to users, set null on delete | Optional per-task Assigned Reviewer |
 | title | short text | required | Task title |
 | description | long text | nullable | Task instructions |
@@ -218,7 +226,7 @@ Stores versioned file metadata pointing to private storage.
 | id | big integer | primary key | Internal unique submission identifier |
 | public_id | short text | required, unique | Opaque universally unique identifier used in download links |
 | task_id | big integer | required, foreign key to tasks, cascade delete | Target task |
-| user_id | big integer | required, foreign key to users, cascade delete | Uploading assignee |
+| user_id | big integer | nullable, foreign key to users, set null on delete | Uploading assignee; preserved if account is deleted |
 | version | integer | required | Revision batch number starting at 1; all files uploaded in the same submission share the same version |
 | original_name | short text | required | Original uploaded file name |
 | mime_type | short text | required | Verified file MIME type |
@@ -234,7 +242,7 @@ Stores review notes, change requests, approvals, and reopening reasons.
 | :--- | :--- | :--- | :--- |
 | id | big integer | primary key | Unique feedback identifier |
 | task_id | big integer | required, foreign key to tasks, cascade delete | Target task |
-| user_id | big integer | required, foreign key to users, cascade delete | Reviewer or leader author |
+| user_id | big integer | nullable, foreign key to users, set null on delete | Reviewer or leader author; preserved if account is deleted |
 | action_type | short text | required | Note, approve, request changes, or reopen |
 | body | long text | required | Written feedback or reopening reason |
 | created_at | timestamp | required | Feedback time |
@@ -256,8 +264,9 @@ Stores member requests to move a task due date.
 | reason | long text | required | Written justification |
 | status | short text | required, default pending | Pending, approved, or rejected |
 | decided_by | big integer | nullable, foreign key to users, set null on delete | Approving or rejecting leader |
+| decided_at | timestamp | nullable | Time the extension decision was recorded |
 | created_at | timestamp | required | Request time |
-| updated_at | timestamp | required | Decision time |
+| updated_at | timestamp | required | Last update time |
 
 ### task_clarification_requests
 Stores member questions and leader answers on a task.
@@ -270,8 +279,9 @@ Stores member questions and leader answers on a task.
 | question | long text | required | Clarification question |
 | answer | long text | nullable | Leader response |
 | answered_by | big integer | nullable, foreign key to users, set null on delete | Answering leader |
+| answered_at | timestamp | nullable | Time the clarification answer was recorded |
 | created_at | timestamp | required | Question time |
-| updated_at | timestamp | required | Answer time |
+| updated_at | timestamp | required | Last update time |
 
 ### access_requests
 Stores member requests for read-only view access to a task or custom role task board and tracks leader decisions.
@@ -283,7 +293,7 @@ Stores member requests for read-only view access to a task or custom role task b
 | requester_id | big integer | required, foreign key to users, cascade delete | Requesting active group member |
 | task_id | big integer | nullable, foreign key to tasks, cascade delete | Target task when requesting task or file access |
 | group_role_id | big integer | nullable, foreign key to group_roles, cascade delete | Target custom role when requesting role board access |
-| status | short text | required, default pending | Pending, approved, or denied |
+| status | short text | required, default pending | Pending, approved, denied, or revoked |
 | reason | long text | nullable | Optional explanation from requester |
 | decided_by | big integer | nullable, foreign key to users, set null on delete | Approving or denying leader |
 | decided_at | timestamp | nullable | Decision timestamp |
@@ -345,7 +355,7 @@ Records one final secret vote per member per poll.
 | id | big integer | primary key | Unique vote identifier |
 | poll_id | big integer | required, foreign key to polls, cascade delete | Target poll |
 | poll_option_id | big integer | required, foreign key to poll_options, cascade delete | Selected option |
-| user_id | big integer | required, foreign key to users, cascade delete | Voting member |
+| user_id | big integer | nullable, foreign key to users, set null on delete | Voting member; null if account is deleted so tallies stay intact |
 | created_at | timestamp | required | Vote time |
 | updated_at | timestamp | required | Last update time |
 
@@ -362,6 +372,7 @@ Stores willing-candidate Group Leader elections.
 | winner_user_id | big integer | nullable, foreign key to users, set null on delete | Winning candidate awaiting acceptance or accepted |
 | status | short text | required, default nominating | Nominating, open, closed, accepted, or declined |
 | closes_at | timestamp | required | Voting deadline |
+| closed_at | timestamp | nullable | Time voting ended early or at deadline |
 | created_at | timestamp | required | Creation time |
 | updated_at | timestamp | required | Last update time |
 
@@ -387,7 +398,7 @@ Records one final secret vote per voter per election.
 | id | big integer | primary key | Unique vote identifier |
 | election_id | big integer | required, foreign key to elections, cascade delete | Target election |
 | candidate_id | big integer | required, foreign key to election_candidates, cascade delete | Selected candidate |
-| voter_user_id | big integer | required, foreign key to users, cascade delete | Voting member |
+| voter_user_id | big integer | nullable, foreign key to users, set null on delete | Voting member; null if account is deleted so tallies stay intact |
 | created_at | timestamp | required | Vote time |
 | updated_at | timestamp | required | Last update time |
 
@@ -398,6 +409,32 @@ Unique constraint on election_id and voter_user_id enforces one vote per voter.
 ## 7. Data Integrity and Deletion Rules
 
 - **Deleting a Group Role:** Sets role_id on matching tasks to null rather than deleting those tasks, converting them into general group tasks managed by the Group Leader, and cascade-deletes matching role access_requests.
-- **Removing a Member or Role Leader:** Clears any Role Leader designation held by that member, clears their reviewer assignments on tasks, removes their unfinished task assignments, removes or revokes their access_requests in that group so departed members retain zero view access, and preserves all past file submissions and feedback notes.
+- **Removing a Member or Role Leader:** Clears any Role Leader designation held by that member, clears their reviewer assignments on tasks, removes their unfinished task assignments, marks their pending or approved access_requests in that group as revoked so departed members retain zero view access, and preserves all past file submissions and feedback notes.
 - **Removing a Group Leader:** Blocked while other members remain in the group; the Group Leader must transfer leadership first or be the last remaining member.
+- **Preserving Historical Records:** File submissions, review feedback, poll votes, and election votes use set-null foreign keys to users rather than cascade delete so past work history and vote tallies cannot be wiped out.
 - **Secret Ballots:** Live vote counts in poll_votes and election_votes are never queried or exposed to the browser while voting is open.
+
+---
+
+## 8. Allowed Status Values and Database Indexes
+
+Database migrations should enforce allowed string values with database check constraints so invalid states cannot be written:
+
+- **projects status:** active, archived
+- **tasks priority:** low, medium, high, urgent
+- **tasks status:** todo, in_progress, for_review, completed
+- **task_feedback action_type:** note, approve, request_changes, reopen
+- **deadline_extension_requests status:** pending, approved, rejected
+- **access_requests status:** pending, approved, denied, revoked
+- **polls rule:** majority, unanimous
+- **polls status:** open, closed, cancelled
+- **elections status:** nominating, open, closed, accepted, declined
+
+Key secondary indexes should cover hot privacy-scoped queries:
+
+- **tasks:** composite index on project_id and status, plus indexes on role_id and reviewer_user_id
+- **task_assignments:** index on user_id
+- **task_submissions:** composite index on task_id and version
+- **notifications:** composite index on notifiable_type, notifiable_id, and read_at
+- **access_requests:** composite index on group_id, requester_id, and status
+- **users:** unique lowercase index on email
