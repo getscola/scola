@@ -10,7 +10,7 @@
 
 Scola uses 22 linked relational domain tables organized across four functional areas: identity and groups, projects and tasks, requests and alerts, and optional group decisions. Alongside these 22 domain tables, the database also stores standard framework support tables for user sessions and password reset tokens. Every table enforces foreign key integrity and strict uniqueness rules at the database level so privacy, membership uniqueness, and secret-ballot voting cannot be bypassed.
 
-For how the server enforces task privacy, transactions, and private file storage on top of this schema, see the [Scola System Architecture](architecture.md). For project scope and requirements, see the [SCOLA Software Requirements Specification](https://docs.google.com/document/d/1Q9po00n8O5n2Uw06qL_e5_m5qh9AbQwevi8s83K5wRs/edit?tab=t.wdva7nqwa6kk). For use case diagrams and workflow specifications, see the [SCOLA Docs Repository](https://github.com/getscola/scola-docs).
+For how the server enforces task privacy, transactions, and private file storage on top of this schema, see the [Scola System Architecture](architecture.md).
 
 ---
 

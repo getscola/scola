@@ -9,8 +9,6 @@
 
 Scola is a web application built for student project groups of 1 or more members with no upper limit. The system is structured as a single unified web application where the server handles business rules, database access, and security checks, while the browser renders an interactive React interface without needing a separate public API.
 
-For project scope, formal requirements, and prioritized user stories, see the [SCOLA Project Charter](https://docs.google.com/document/d/1Q9po00n8O5n2Uw06qL_e5_m5qh9AbQwevi8s83K5wRs/edit?tab=t.0), [SCOLA Software Requirements Specification](https://docs.google.com/document/d/1Q9po00n8O5n2Uw06qL_e5_m5qh9AbQwevi8s83K5wRs/edit?tab=t.wdva7nqwa6kk), and [SCOLA Product Backlog Stories](https://docs.google.com/document/d/1Q9po00n8O5n2Uw06qL_e5_m5qh9AbQwevi8s83K5wRs/edit?tab=t.236bqdgphzr5). For the Use Case Diagram audit and Use Case Specifications, see the [SCOLA Docs Repository](https://github.com/getscola/scola-docs).
-
 This architecture focuses on three goals:
 - **Strict Server-Side Privacy:** Every task visibility check and role boundary is enforced on the server before any data is sent to the browser.
 - **Clear Two-Developer Ownership:** Backend logic and frontend screens connect through thin server controllers and clearly defined page data contracts.

@@ -7,7 +7,7 @@
 
 ## 1. Overview and Contract Conventions
 
-This document defines the communication contracts between the Scola server and browser interface, as well as outbound external service boundaries. It complements the system layout in [architecture.md](./architecture.md) and the data model in [database.md](./database.md). For requirements and backlog mapping, see the [SCOLA Software Requirements Specification](https://docs.google.com/document/d/1Q9po00n8O5n2Uw06qL_e5_m5qh9AbQwevi8s83K5wRs/edit?tab=t.wdva7nqwa6kk) and [SCOLA Product Backlog Stories](https://docs.google.com/document/d/1Q9po00n8O5n2Uw06qL_e5_m5qh9AbQwevi8s83K5wRs/edit?tab=t.236bqdgphzr5). For the Use Case Diagram audit and Use Case Specifications, see the [SCOLA Docs Repository](https://github.com/getscola/scola-docs).
+This document defines the communication contracts between the Scola server and browser interface, as well as outbound external service boundaries. It complements the system layout in [architecture.md](./architecture.md) and the data model in [database.md](./database.md).
 
 Because Scola is a unified web application using server-driven page rendering rather than a separate public JSON API, every internal interface follows these rules:
 
