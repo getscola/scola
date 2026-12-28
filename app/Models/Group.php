@@ -94,4 +94,9 @@ class Group extends Model
     {
         return $this->hasMany(RoleAssignment::class);
     }
+
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
 }
