@@ -21,7 +21,7 @@ test('home page renders Inertia React root without uncaught errors', async ({ pa
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
     await expect(page.locator('#app')).toBeAttached();
-    await expect(page.getByRole('heading', { name: "Let's get started" })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Academic Group Work, Structured & Private' })).toBeVisible();
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
     expect(failedResponses).toEqual([]);

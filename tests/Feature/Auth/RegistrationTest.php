@@ -25,7 +25,7 @@ test('new users can register with valid password and receive verification email'
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('verification.notice', absolute: false));
 
     $user = User::where('email', 'test@example.com')->firstOrFail();
     expect($user->password)->not->toBe('Password1')
