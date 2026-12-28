@@ -4,7 +4,12 @@ use App\Models\Group;
 use App\Models\GroupRole;
 use App\Models\Task;
 use App\Models\User;
+use App\Queries\Tasks\GroupTasksQuery;
+use App\Queries\Tasks\MyTasksQuery;
+use App\Queries\Tasks\ProjectDetailQuery;
+use App\Queries\Tasks\TaskDetailQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -305,4 +310,226 @@ test('role leader gets 403 when viewing or updating tasks in another role or gen
             'title' => 'Hijack general',
         ])
         ->assertForbidden();
+});
+
+test('group leader and role leader can view role task board with role isolation and filters', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+    $fx = setupRoleScopedGroup();
+
+    $roleATodoUrgent = $fx['project']->tasks()->create([
+        'created_by' => $fx['roleLeaderA']->id,
+        'role_id' => $fx['roleA']->id,
+        'title' => 'Backend urgent todo',
+        'status' => Task::STATUS_TODO,
+        'priority' => Task::PRIORITY_URGENT,
+    ]);
+    $roleATodoUrgent->assignment()->create(['user_id' => $fx['roleMemberA']->id]);
+
+    $roleAInProgressLow = $fx['project']->tasks()->create([
+        'created_by' => $fx['roleLeaderA']->id,
+        'role_id' => $fx['roleA']->id,
+        'title' => 'Backend low in progress',
+        'status' => Task::STATUS_IN_PROGRESS,
+        'priority' => Task::PRIORITY_LOW,
+    ]);
+
+    $fx['project']->tasks()->create([
+        'created_by' => $fx['roleLeaderB']->id,
+        'role_id' => $fx['roleB']->id,
+        'title' => 'Frontend task',
+        'status' => Task::STATUS_TODO,
+        'priority' => Task::PRIORITY_URGENT,
+    ]);
+
+    $fx['project']->tasks()->create([
+        'created_by' => $fx['groupLeader']->id,
+        'role_id' => null,
+        'title' => 'General task',
+        'status' => Task::STATUS_TODO,
+        'priority' => Task::PRIORITY_URGENT,
+    ]);
+
+    foreach ([$fx['groupLeader'], $fx['roleLeaderA']] as $viewer) {
+        $this->actingAs($viewer)
+            ->get(route('groups.roles.tasks', [$fx['group'], $fx['roleA']]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('tasks/role-tasks')
+                ->where('group.public_id', $fx['group']->public_id)
+                ->where('role.id', $fx['roleA']->id)
+                ->where('role.name', 'Backend')
+                ->where('role.leader_user_id', $fx['roleLeaderA']->id)
+                ->has('tasks', 2)
+                ->where('tasks.0.public_id', $roleATodoUrgent->public_id)
+                ->where('tasks.0.role.id', $fx['roleA']->id)
+                ->where('tasks.0.role.name', 'Backend')
+                ->where('tasks.1.public_id', $roleAInProgressLow->public_id)
+            );
+    }
+
+    $this->actingAs($fx['roleLeaderA'])
+        ->get(route('groups.roles.tasks', [
+            'group' => $fx['group'],
+            'role' => $fx['roleA'],
+            'status' => Task::STATUS_IN_PROGRESS,
+            'priority' => Task::PRIORITY_LOW,
+        ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('tasks/role-tasks')
+            ->has('tasks', 1)
+            ->where('tasks.0.public_id', $roleAInProgressLow->public_id)
+        );
+});
+
+test('regular role member gets 403 on role task board', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+    $fx = setupRoleScopedGroup();
+
+    $this->actingAs($fx['roleMemberA'])
+        ->get(route('groups.roles.tasks', [$fx['group'], $fx['roleA']]))
+        ->assertForbidden();
+});
+
+test('role leader of role A gets 403 on role B task board', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+    $fx = setupRoleScopedGroup();
+
+    $this->actingAs($fx['roleLeaderA'])
+        ->get(route('groups.roles.tasks', [$fx['group'], $fx['roleB']]))
+        ->assertForbidden();
+});
+
+test('role task board rejects guests non-members and cross-group role ids', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+    $fx = setupRoleScopedGroup();
+
+    $outsider = User::factory()->create();
+    $otherLeader = User::factory()->create();
+    $otherGroup = Group::create([
+        'name' => 'Other Group',
+        'creator_user_id' => $otherLeader->id,
+        'leader_user_id' => $otherLeader->id,
+    ]);
+    $otherGroup->memberships()->create(['user_id' => $otherLeader->id]);
+    $otherRole = GroupRole::create([
+        'group_id' => $otherGroup->id,
+        'name' => 'Design',
+        'leader_user_id' => $otherLeader->id,
+    ]);
+
+    $this->get(route('groups.roles.tasks', [$fx['group'], $fx['roleA']]))
+        ->assertRedirect(route('login'));
+
+    $this->actingAs($outsider)
+        ->get(route('groups.roles.tasks', [$fx['group'], $fx['roleA']]))
+        ->assertNotFound();
+
+    $this->actingAs($fx['groupLeader'])
+        ->get(route('groups.roles.tasks', [$fx['group'], $otherRole]))
+        ->assertNotFound();
+});
+
+test('project detail query shows role leader all tasks in their role without leaking other roles or general tasks', function () {
+    $fx = setupRoleScopedGroup();
+
+    $peerTask = $fx['project']->tasks()->create([
+        'created_by' => $fx['groupLeader']->id,
+        'role_id' => $fx['roleA']->id,
+        'title' => 'Role A peer task',
+    ]);
+    $peerTask->assignment()->create(['user_id' => $fx['roleMemberA']->id]);
+
+    $unassignedTask = $fx['project']->tasks()->create([
+        'created_by' => $fx['groupLeader']->id,
+        'role_id' => $fx['roleA']->id,
+        'title' => 'Role A unassigned task',
+    ]);
+
+    $fx['project']->tasks()->create([
+        'created_by' => $fx['roleLeaderB']->id,
+        'role_id' => $fx['roleB']->id,
+        'title' => 'Role B task',
+    ]);
+
+    $fx['project']->tasks()->create([
+        'created_by' => $fx['groupLeader']->id,
+        'role_id' => null,
+        'title' => 'General task',
+    ]);
+
+    $result = app(ProjectDetailQuery::class)->forProject($fx['project'], $fx['roleLeaderA']);
+    $taskTitles = array_column($result['tasks'], 'title');
+
+    expect($taskTitles)->toBe(['Role A peer task', 'Role A unassigned task'])
+        ->and($result['tasks'][0]['role'])->toBe([
+            'id' => $fx['roleA']->id,
+            'name' => 'Backend',
+        ])
+        ->and($result['tasks'][1]['role'])->toBe([
+            'id' => $fx['roleA']->id,
+            'name' => 'Backend',
+        ]);
+
+    $leaderResult = app(ProjectDetailQuery::class)->forProject($fx['project'], $fx['groupLeader']);
+    $generalPayload = collect($leaderResult['tasks'])->firstWhere('title', 'General task');
+    expect($leaderResult['tasks'])->toHaveCount(4)
+        ->and($generalPayload['role'])->toBeNull();
+});
+
+test('group tasks query filters by role and my tasks and task detail queries include role metadata', function () {
+    $fx = setupRoleScopedGroup();
+
+    $roleATask = $fx['project']->tasks()->create([
+        'created_by' => $fx['groupLeader']->id,
+        'role_id' => $fx['roleA']->id,
+        'title' => 'Backend task',
+    ]);
+    $roleATask->assignment()->create(['user_id' => $fx['roleMemberA']->id]);
+
+    $roleBTask = $fx['project']->tasks()->create([
+        'created_by' => $fx['groupLeader']->id,
+        'role_id' => $fx['roleB']->id,
+        'title' => 'Frontend task',
+    ]);
+    $roleBTask->assignment()->create(['user_id' => $fx['roleMemberB']->id]);
+
+    $generalTask = $fx['project']->tasks()->create([
+        'created_by' => $fx['groupLeader']->id,
+        'role_id' => null,
+        'title' => 'General task',
+    ]);
+    $generalTask->assignment()->create(['user_id' => $fx['roleMemberA']->id]);
+
+    $groupFiltered = app(GroupTasksQuery::class)->forGroup($fx['group'], ['role' => (string) $fx['roleA']->id]);
+    expect($groupFiltered['tasks'])->toHaveCount(1)
+        ->and($groupFiltered['tasks'][0]['public_id'])->toBe($roleATask->public_id)
+        ->and($groupFiltered['tasks'][0]['role'])->toBe([
+            'id' => $fx['roleA']->id,
+            'name' => 'Backend',
+        ]);
+
+    $groupAll = app(GroupTasksQuery::class)->forGroup($fx['group'], ['role' => 'not-a-number']);
+    expect($groupAll['tasks'])->toHaveCount(3);
+
+    $myTasks = app(MyTasksQuery::class)->forUserInGroup($fx['roleMemberA'], $fx['group']);
+    expect($myTasks['tasks'])->toHaveCount(2)
+        ->and($myTasks['tasks'][0]['role'])->toBe([
+            'id' => $fx['roleA']->id,
+            'name' => 'Backend',
+        ])
+        ->and($myTasks['tasks'][1]['role'])->toBeNull();
+
+    $detail = app(TaskDetailQuery::class)->forTask($fx['group'], $roleATask, $fx['roleLeaderA']);
+    expect($detail['task']['role'])->toBe([
+        'id' => $fx['roleA']->id,
+        'name' => 'Backend',
+    ]);
+
+    $generalDetail = app(TaskDetailQuery::class)->forTask($fx['group'], $generalTask, $fx['groupLeader']);
+    expect($generalDetail['task']['role'])->toBeNull();
 });

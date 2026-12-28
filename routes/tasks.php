@@ -19,6 +19,9 @@ Route::middleware(['auth', 'verified', EnsureActiveGroupMember::class])->group(f
 
     Route::get('/groups/{group}/my-tasks', [TaskController::class, 'myTasks'])
         ->name('groups.my-tasks');
+    Route::get('/groups/{group}/roles/{role}/tasks', [TaskController::class, 'roleBoard'])
+        ->scopeBindings()
+        ->name('groups.roles.tasks');
     Route::get('/groups/{group}/tasks', [TaskController::class, 'index'])
         ->name('groups.tasks');
     Route::post('/groups/{group}/tasks', [TaskController::class, 'store'])

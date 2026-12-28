@@ -11,9 +11,11 @@ use App\Http\Requests\Tasks\StoreTaskRequest;
 use App\Http\Requests\Tasks\UpdateTaskRequest;
 use App\Http\Requests\Tasks\UpdateTaskStatusRequest;
 use App\Models\Group;
+use App\Models\GroupRole;
 use App\Models\Task;
 use App\Queries\Tasks\GroupTasksQuery;
 use App\Queries\Tasks\MyTasksQuery;
+use App\Queries\Tasks\RoleTasksQuery;
 use App\Queries\Tasks\TaskDetailQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +42,17 @@ class TaskController extends Controller
         return Inertia::render('tasks/my-tasks', $query->forUserInGroup(
             $request->user(),
             $group,
+            $request->only(['status', 'priority']),
+        ));
+    }
+
+    public function roleBoard(Request $request, Group $group, GroupRole $role, RoleTasksQuery $query): Response
+    {
+        Gate::authorize('viewTasks', $role);
+
+        return Inertia::render('tasks/role-tasks', $query->forRole(
+            $group,
+            $role,
             $request->only(['status', 'priority']),
         ));
     }

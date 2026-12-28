@@ -22,6 +22,7 @@ class TaskDetailQuery
     {
         $task->loadMissing([
             'project:id,public_id,title,status',
+            'role:id,name',
             'assignment',
             'assignee:users.id,users.name,users.email',
             'reviewer:id,name,email',
@@ -45,6 +46,10 @@ class TaskDetailQuery
                 'priority' => $task->priority,
                 'status' => $task->status,
                 'due_at' => $task->due_at?->toIso8601String(),
+                'role' => $task->role ? [
+                    'id' => $task->role->id,
+                    'name' => $task->role->name,
+                ] : null,
                 'assignee' => $task->assignee ? [
                     'id' => $task->assignee->id,
                     'name' => $task->assignee->name,
