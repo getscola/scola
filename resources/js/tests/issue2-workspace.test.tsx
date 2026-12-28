@@ -1,6 +1,6 @@
 import GroupsIndex from '@/pages/groups/index';
 import GroupSettings from '@/pages/groups/settings';
-import GroupWorkspace from '@/pages/groups/workspace';
+import GroupWorkspace from '@/pages/groups/show';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
