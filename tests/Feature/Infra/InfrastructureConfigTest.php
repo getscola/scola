@@ -62,3 +62,48 @@ it('resolves resend key from RESEND_API_KEY with fallback to RESEND_KEY', functi
         }
     }
 });
+
+it('defaults session secure cookie to true in production and false otherwise', function () {
+    $prevSecure = getenv('SESSION_SECURE_COOKIE');
+    $prevEnv = getenv('APP_ENV');
+
+    try {
+        putenv('SESSION_SECURE_COOKIE');
+        unset($_ENV['SESSION_SECURE_COOKIE'], $_SERVER['SESSION_SECURE_COOKIE']);
+
+        putenv('APP_ENV=production');
+        $_ENV['APP_ENV'] = 'production';
+        $_SERVER['APP_ENV'] = 'production';
+        $prodConfig = require base_path('config/session.php');
+        expect($prodConfig['secure'])->toBeTrue();
+
+        putenv('APP_ENV=local');
+        $_ENV['APP_ENV'] = 'local';
+        $_SERVER['APP_ENV'] = 'local';
+        $localConfig = require base_path('config/session.php');
+        expect($localConfig['secure'])->toBeFalse();
+    } finally {
+        foreach (['SESSION_SECURE_COOKIE' => $prevSecure, 'APP_ENV' => $prevEnv] as $name => $value) {
+            if ($value === false) {
+                putenv($name);
+                unset($_ENV[$name], $_SERVER[$name]);
+            } else {
+                putenv("{$name}={$value}");
+                $_ENV[$name] = $value;
+                $_SERVER[$name] = $value;
+            }
+        }
+    }
+});
+
+it('trusts forwarded proto https headers from reverse proxy', function () {
+    $response = $this->withHeaders([
+        'X-Forwarded-Proto' => 'https',
+        'X-Forwarded-Host' => 'scola.onrender.com',
+        'X-Forwarded-Port' => '443',
+    ])->get('/up');
+
+    $response->assertOk();
+    expect(app('request')->isSecure())->toBeTrue();
+    expect(app('request')->getScheme())->toBe('https');
+});
