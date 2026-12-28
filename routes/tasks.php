@@ -23,4 +23,10 @@ Route::middleware(['auth', 'verified', EnsureActiveGroupMember::class])->group(f
         ->name('groups.tasks');
     Route::post('/groups/{group}/tasks', [TaskController::class, 'store'])
         ->name('groups.tasks.store');
+    Route::get('/groups/{group}/tasks/{task}', [TaskController::class, 'show'])
+        ->scopeBindings()
+        ->name('groups.tasks.show');
+    Route::patch('/groups/{group}/tasks/{task}/status', [TaskController::class, 'updateStatus'])
+        ->scopeBindings()
+        ->name('groups.tasks.status.update');
 });
