@@ -33,6 +33,15 @@ export default function AuthSimpleLayout({ children, title, description, headerA
                         </div>
                     )}
                     {children}
+
+                    <div className="border-t border-[#E3ECF6] pt-3 text-center">
+                        <Link
+                            href={route('home')}
+                            className="inline-flex items-center justify-center text-[12px] font-medium text-[#486581] transition-colors hover:text-[#102A43] hover:underline"
+                        >
+                            Back to Home
+                        </Link>
+                    </div>
                 </div>
             </div>
         </PublicLayout>
