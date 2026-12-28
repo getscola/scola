@@ -91,6 +91,11 @@ class Group extends Model
         return $this->hasMany(GroupInvitation::class);
     }
 
+    public function roles(): HasMany
+    {
+        return $this->hasMany(GroupRole::class);
+    }
+
     public function roleAssignments(): HasMany
     {
         return $this->hasMany(RoleAssignment::class);

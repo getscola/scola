@@ -9,13 +9,18 @@ use Illuminate\Database\Eloquent\Builder;
 class GroupTasksQuery
 {
     /**
-     * @param  array{project?: string|null, status?: string|null, priority?: string|null, assignee?: int|string|null}  $filters
+     * @param  array{project?: string|null, status?: string|null, priority?: string|null, assignee?: int|string|null, role?: int|string|null}  $filters
      * @return array<string, mixed>
      */
     public function forGroup(Group $group, array $filters = []): array
     {
         $query = Task::query()
-            ->with(['project:id,public_id,title', 'assignee:users.id,users.name,users.email', 'reviewer:id,name,email'])
+            ->with([
+                'project:id,public_id,title',
+                'role:id,name',
+                'assignee:users.id,users.name,users.email',
+                'reviewer:id,name,email',
+            ])
             ->whereHas('project', function (Builder $q) use ($group, $filters): void {
                 $q->where('group_id', $group->id);
 
@@ -38,6 +43,10 @@ class GroupTasksQuery
             $query->whereHas('assignment', fn (Builder $q) => $q->where('user_id', $assigneeId));
         }
 
+        if (! empty($filters['role']) && is_numeric($filters['role'])) {
+            $query->where('role_id', (int) $filters['role']);
+        }
+
         $tasks = $query
             ->get()
             ->map(fn (Task $task): array => [
@@ -51,6 +60,10 @@ class GroupTasksQuery
                     'public_id' => $task->project->public_id,
                     'title' => $task->project->title,
                 ],
+                'role' => $task->role ? [
+                    'id' => $task->role->id,
+                    'name' => $task->role->name,
+                ] : null,
                 'assignee' => $task->assignee ? [
                     'id' => $task->assignee->id,
                     'name' => $task->assignee->name,

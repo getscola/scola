@@ -4,6 +4,8 @@ namespace App\Actions\Tasks;
 
 use App\Exceptions\Tasks\TaskActionException;
 use App\Models\Group;
+use App\Models\GroupRole;
+use App\Models\GroupRoleMember;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -12,18 +14,25 @@ use Illuminate\Support\Facades\DB;
 class CreateTaskAction
 {
     /**
-     * @param  array{project_id: string, title: string, description?: string|null, assignee_user_id: int, reviewer_user_id?: int|null, priority: string, due_at?: string|null}  $data
+     * @param  array{project_id: string, role_id?: int|null, title: string, description?: string|null, assignee_user_id?: int|null, reviewer_user_id?: int|null, priority: string, due_at?: string|null}  $data
      */
     public function execute(Group $group, User $actor, array $data): Task
     {
-        $assigneeId = (int) $data['assignee_user_id'];
+        $roleId = isset($data['role_id']) ? (int) $data['role_id'] : null;
+        $assigneeId = isset($data['assignee_user_id']) ? (int) $data['assignee_user_id'] : null;
         $reviewerId = isset($data['reviewer_user_id']) ? (int) $data['reviewer_user_id'] : null;
 
-        if ($reviewerId !== null && $reviewerId === $assigneeId) {
+        if ($reviewerId !== null && $assigneeId !== null && $reviewerId === $assigneeId) {
             throw new TaskActionException('The reviewer must be a different member than the assignee.');
         }
 
-        return DB::transaction(function () use ($group, $actor, $data, $assigneeId, $reviewerId): Task {
+        $isGroupLeader = $group->isLeader($actor);
+
+        if (! $isGroupLeader && $roleId === null) {
+            throw new TaskActionException('Role leaders must select a role they lead when creating a task.');
+        }
+
+        return DB::transaction(function () use ($group, $actor, $data, $roleId, $assigneeId, $reviewerId, $isGroupLeader): Task {
             $project = Project::query()
                 ->where('group_id', $group->id)
                 ->where('public_id', $data['project_id'])
@@ -38,8 +47,33 @@ class CreateTaskAction
                 throw new TaskActionException('Tasks cannot be added to an archived project.');
             }
 
-            if (! $group->memberships()->where('user_id', $assigneeId)->exists()) {
-                throw new TaskActionException('The assignee must be an active member of this group.');
+            if ($roleId !== null) {
+                $role = GroupRole::query()
+                    ->where('group_id', $group->id)
+                    ->whereKey($roleId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($role === null) {
+                    throw new TaskActionException('The selected role was not found in this group.');
+                }
+
+                if (! $isGroupLeader && ! $role->isLeader($actor)) {
+                    throw new TaskActionException('You can only create tasks for roles you lead.');
+                }
+            }
+
+            if ($assigneeId !== null) {
+                if (! $group->memberships()->where('user_id', $assigneeId)->exists()) {
+                    throw new TaskActionException('The assignee must be an active member of this group.');
+                }
+
+                if ($roleId !== null && ! GroupRoleMember::query()
+                    ->where('role_id', $roleId)
+                    ->where('user_id', $assigneeId)
+                    ->exists()) {
+                    throw new TaskActionException('The assignee must be a member of the selected role.');
+                }
             }
 
             if ($reviewerId !== null && ! $group->memberships()->where('user_id', $reviewerId)->exists()) {
@@ -47,6 +81,7 @@ class CreateTaskAction
             }
 
             $task = $project->tasks()->create([
+                'role_id' => $roleId,
                 'created_by' => $actor->id,
                 'reviewer_user_id' => $reviewerId,
                 'title' => $data['title'],
@@ -56,9 +91,11 @@ class CreateTaskAction
                 'due_at' => $data['due_at'] ?? null,
             ]);
 
-            $task->assignment()->create([
-                'user_id' => $assigneeId,
-            ]);
+            if ($assigneeId !== null) {
+                $task->assignment()->create([
+                    'user_id' => $assigneeId,
+                ]);
+            }
 
             return $task->load(['assignee:users.id,users.name,users.email', 'reviewer:id,name,email']);
         });

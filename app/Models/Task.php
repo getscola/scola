@@ -46,6 +46,7 @@ class Task extends Model
     protected $fillable = [
         'public_id',
         'project_id',
+        'role_id',
         'created_by',
         'reviewer_user_id',
         'title',
@@ -87,6 +88,11 @@ class Task extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(GroupRole::class, 'role_id');
     }
 
     public function creator(): BelongsTo

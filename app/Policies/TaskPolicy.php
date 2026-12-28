@@ -15,12 +15,25 @@ class TaskPolicy
 
     public function create(User $user, Group $group): bool
     {
-        return ! $group->isArchived() && $group->isLeader($user);
+        return ! $group->isArchived()
+            && ($group->isLeader($user) || $group->roles()->where('leader_user_id', $user->id)->exists());
+    }
+
+    public function update(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'role']);
+        $group = $task->project?->group;
+
+        if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        return $group->isLeader($user) || $this->isRoleLeaderOfTask($user, $task);
     }
 
     public function view(User $user, Task $task): bool
     {
-        $task->loadMissing(['project.group', 'assignment']);
+        $task->loadMissing(['project.group', 'assignment', 'role']);
         $group = $task->project?->group;
 
         if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
@@ -28,13 +41,14 @@ class TaskPolicy
         }
 
         return $group->isLeader($user)
+            || $this->isRoleLeaderOfTask($user, $task)
             || $this->isAssignee($user, $task)
             || $this->isAssignedReviewer($user, $task);
     }
 
     public function updateStatus(User $user, Task $task): bool
     {
-        $task->loadMissing(['project.group', 'assignment']);
+        $task->loadMissing(['project.group', 'assignment', 'role']);
         $group = $task->project?->group;
 
         if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
@@ -43,6 +57,13 @@ class TaskPolicy
 
         return $this->isAssignee($user, $task)
             || $this->canReview($user, $task);
+    }
+
+    public function isRoleLeaderOfTask(User $user, Task $task): bool
+    {
+        $task->loadMissing('role');
+
+        return $task->role !== null && $task->role->isLeader($user);
     }
 
     public function isAssignee(User $user, Task $task): bool
@@ -60,10 +81,11 @@ class TaskPolicy
     /**
      * Determine whether the user can review a task (approve or request changes).
      * A Group Leader can self-approve only when no Assigned Reviewer is set.
+     * A Role Leader can never review or reopen their own assigned task.
      */
     public function canReview(User $user, Task $task): bool
     {
-        $task->loadMissing(['project.group', 'assignment']);
+        $task->loadMissing(['project.group', 'assignment', 'role']);
         $group = $task->project?->group;
 
         if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
@@ -74,15 +96,15 @@ class TaskPolicy
             return true;
         }
 
-        if (! $group->isLeader($user)) {
-            return false;
+        if ($group->isLeader($user)) {
+            return ! ($this->isAssignee($user, $task) && $task->reviewer_user_id !== null);
         }
 
-        if ($this->isAssignee($user, $task) && $task->reviewer_user_id !== null) {
-            return false;
+        if ($this->isRoleLeaderOfTask($user, $task)) {
+            return ! $this->isAssignee($user, $task);
         }
 
-        return true;
+        return false;
     }
 
     /**
@@ -92,7 +114,7 @@ class TaskPolicy
      */
     public function allowedStatusTransitions(User $user, Task $task): array
     {
-        $task->loadMissing(['project.group', 'assignment']);
+        $task->loadMissing(['project.group', 'assignment', 'role']);
         $group = $task->project?->group;
 
         if (! $group || $group->isArchived() || ! $group->hasMember($user)) {

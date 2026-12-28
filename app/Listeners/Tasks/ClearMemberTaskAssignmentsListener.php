@@ -3,6 +3,8 @@
 namespace App\Listeners\Tasks;
 
 use App\Events\Groups\GroupMemberRemoved;
+use App\Models\GroupRole;
+use App\Models\GroupRoleMember;
 use App\Models\Task;
 use App\Models\TaskAssignment;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +29,16 @@ class ClearMemberTaskAssignmentsListener
                     $q->where('status', '!=', Task::STATUS_COMPLETED)
                         ->whereHas('project', fn (Builder $pq) => $pq->where('group_id', $groupId));
                 })
+                ->delete();
+
+            GroupRole::query()
+                ->where('group_id', $groupId)
+                ->where('leader_user_id', $userId)
+                ->update(['leader_user_id' => null]);
+
+            GroupRoleMember::query()
+                ->where('user_id', $userId)
+                ->whereHas('role', fn (Builder $q) => $q->where('group_id', $groupId))
                 ->delete();
         });
     }
