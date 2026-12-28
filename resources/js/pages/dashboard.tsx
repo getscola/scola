@@ -3,6 +3,7 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type GroupSummary, type PendingReviewItem, type ScolaTask, type TaskPriority, type TaskStatus } from '@/types/scola';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight, Bell, CheckCircle2, ClipboardList, FolderKanban } from 'lucide-react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -139,13 +140,23 @@ function priorityStyle(priority: TaskPriority): string {
 }
 
 export default function Dashboard({
-    assignedTasks = DEFAULT_ASSIGNED_TASKS,
+    assignedTasks: initialAssignedTasks = DEFAULT_ASSIGNED_TASKS,
     pendingReviews = DEFAULT_PENDING_REVIEWS,
     activeGroups = DEFAULT_GROUPS,
     unreadAlertsCount = 3,
 }: DashboardProps) {
     const { auth } = usePage<SharedData>().props;
     const firstName = auth?.user?.name?.split(' ')[0] || 'Student';
+    const [assignedTasks, setAssignedTasks] = useState<ScolaTask[]>(initialAssignedTasks);
+    const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
+    const handleQuickStatus = (taskId: string, nextStatus: TaskStatus) => {
+        const target = assignedTasks.find((t) => t.id === taskId);
+        setAssignedTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: nextStatus } : t)));
+        if (target) {
+            setStatusNotice(`Moved "${target.title}" to ${nextStatus}.`);
+        }
+    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -225,6 +236,15 @@ export default function Dashboard({
                             <span className="rounded-md bg-[#E3ECF6] px-2.5 py-1 text-[11px] font-medium text-[#102A43]">Private view</span>
                         </div>
 
+                        {statusNotice && (
+                            <div
+                                role="status"
+                                className="rounded-lg border border-[#B8D8C8] bg-[#E2F2EB] px-3 py-2 text-[12px] font-medium text-[#26634E]"
+                            >
+                                {statusNotice}
+                            </div>
+                        )}
+
                         {assignedTasks.length === 0 ? (
                             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#BCCCDC] bg-[#F7FAFC] px-4 py-10 text-center">
                                 <ClipboardList className="size-6 text-[#7899B5]" />
@@ -235,31 +255,58 @@ export default function Dashboard({
                             </div>
                         ) : (
                             <ul className="flex flex-col divide-y divide-[#E3ECF6]">
-                                {assignedTasks.map((task) => (
-                                    <li key={task.id} className="py-3 first:pt-0 last:pb-0">
-                                        <Link
-                                            href={`/groups/${task.groupId}`}
-                                            className="group flex flex-col gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-[#E3ECF6]/40 sm:flex-row sm:items-center sm:justify-between"
-                                        >
-                                            <div className="min-w-0">
-                                                <p className="truncate text-[14px] font-medium text-[#102A43] group-hover:underline">{task.title}</p>
-                                                <p className="mt-0.5 text-[12px] text-[#486581]">
-                                                    {task.groupName} · {task.projectName}
-                                                    {task.roleName ? ` · ${task.roleName}` : ''}
-                                                </p>
-                                            </div>
-                                            <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                                <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${priorityStyle(task.priority)}`}>
-                                                    {task.priority}
-                                                </span>
-                                                <span className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusStyle(task.status)}`}>
-                                                    {task.status}
-                                                </span>
-                                                <span className="text-[12px] font-medium text-[#486581]">Due {task.dueDate}</span>
-                                            </div>
-                                        </Link>
-                                    </li>
-                                ))}
+                                {assignedTasks.map((task) => {
+                                    const nextStep: { status: TaskStatus; label: string } | null =
+                                        task.status === 'To Do'
+                                            ? { status: 'In Progress', label: 'Start Task' }
+                                            : task.status === 'In Progress'
+                                              ? { status: 'For Review', label: 'Submit for Review' }
+                                              : null;
+
+                                    return (
+                                        <li key={task.id} className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0">
+                                            <Link
+                                                href={`/groups/${task.groupId}/my-tasks`}
+                                                className="group flex flex-col gap-2 rounded-lg p-1.5 transition-colors hover:bg-[#E3ECF6]/40 sm:flex-row sm:items-center sm:justify-between"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-[14px] font-medium text-[#102A43] group-hover:underline">
+                                                        {task.title}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[12px] text-[#486581]">
+                                                        {task.groupName} · {task.projectName}
+                                                        {task.roleName ? ` · ${task.roleName}` : ''}
+                                                    </p>
+                                                </div>
+                                                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                                    <span
+                                                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${priorityStyle(task.priority)}`}
+                                                    >
+                                                        {task.priority}
+                                                    </span>
+                                                    <span
+                                                        className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusStyle(task.status)}`}
+                                                    >
+                                                        {task.status}
+                                                    </span>
+                                                    <span className="text-[12px] font-medium text-[#486581]">Due {task.dueDate}</span>
+                                                </div>
+                                            </Link>
+
+                                            {nextStep && (
+                                                <div className="flex justify-end">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleQuickStatus(task.id, nextStep.status)}
+                                                        className="inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center rounded-lg border border-[#BCCCDC] bg-[#F7FAFC] px-3 text-[12px] font-medium text-[#102A43] transition-colors hover:bg-[#E3ECF6] sm:min-h-[32px] sm:w-auto"
+                                                    >
+                                                        {nextStep.label}
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </li>
+                                    );
+                                })}
                             </ul>
                         )}
                     </section>
