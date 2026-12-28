@@ -17,6 +17,8 @@ services:
         value: UTC
       - key: LOG_CHANNEL
         value: stderr
+      - key: LOG_LEVEL
+        value: info
       - key: DB_CONNECTION
         value: pgsql
       - key: DB_PORT
@@ -39,6 +41,8 @@ services:
         value: resend
       - key: MAIL_FROM_NAME
         value: Scola
+      - key: RESEND_ROUTES
+        value: "false"
       - key: RUN_MIGRATIONS
         value: "true"
       - key: APP_KEY
