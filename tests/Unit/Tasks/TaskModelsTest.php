@@ -68,7 +68,7 @@ test('task_assignments enforces unique single assignee per task', function () {
     ]))->toThrow(QueryException::class);
 });
 
-test('database check constraints reject invalid project status, task priority, and task status', function () {
+test('database check constraint rejects invalid project status', function () {
     $user = User::factory()->create();
     $group = Group::create([
         'name' => 'Gamma Group',
@@ -81,7 +81,15 @@ test('database check constraints reject invalid project status, task priority, a
         'title' => 'Bad Project',
         'status' => 'deleted',
     ]))->toThrow(QueryException::class);
+});
 
+test('database check constraint rejects invalid task priority', function () {
+    $user = User::factory()->create();
+    $group = Group::create([
+        'name' => 'Gamma Group',
+        'creator_user_id' => $user->id,
+        'leader_user_id' => $user->id,
+    ]);
     $project = Project::create([
         'group_id' => $group->id,
         'title' => 'Valid Project',
@@ -92,6 +100,19 @@ test('database check constraints reject invalid project status, task priority, a
         'title' => 'Bad Priority',
         'priority' => 'critical',
     ]))->toThrow(QueryException::class);
+});
+
+test('database check constraint rejects invalid task status', function () {
+    $user = User::factory()->create();
+    $group = Group::create([
+        'name' => 'Gamma Group',
+        'creator_user_id' => $user->id,
+        'leader_user_id' => $user->id,
+    ]);
+    $project = Project::create([
+        'group_id' => $group->id,
+        'title' => 'Valid Project',
+    ]);
 
     expect(fn () => Task::create([
         'project_id' => $project->id,
