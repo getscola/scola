@@ -23,6 +23,9 @@ COPY resources ./resources
 COPY vite.config.js tsconfig.json ./
 COPY --from=vendor /app/vendor ./vendor
 
+ARG VITE_APP_NAME=Scola
+ENV VITE_APP_NAME=${VITE_APP_NAME}
+
 RUN npm run build
 
 # Stage 3: Production PHP 8.3 + Apache runtime
@@ -32,10 +35,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         curl \
         libicu-dev \
-        libonig-dev \
         libpq-dev \
         libzip-dev \
-        unzip \
     && docker-php-ext-install -j"$(nproc)" \
         bcmath \
         intl \
@@ -69,7 +70,9 @@ COPY . .
 COPY --from=vendor /app/vendor ./vendor
 COPY --from=frontend /app/public/build ./public/build
 
-RUN composer dump-autoload --optimize --no-dev --no-scripts \
+RUN rm -f bootstrap/cache/*.php \
+    && composer dump-autoload --optimize --no-dev --no-scripts \
+    && rm -f /usr/bin/composer \
     && php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache
 
