@@ -26,7 +26,7 @@ export default function InviteShow({ code, groupName = 'Capstone Group 4B', invi
     return (
         <AuthLayout
             title={isSignedIn ? `Join "${groupName}"?` : "You're Invited to Join"}
-            description={isSignedIn ? `Signed in as ${auth.user.name}. You will join as a Member.` : `${groupName} · Invited by ${invitedBy}`}
+            description={auth?.user ? `Signed in as ${auth.user.name}. You will join as a Member.` : `${groupName} · Invited by ${invitedBy}`}
         >
             <Head title={`Invite ${normalized}`} />
 
