@@ -1,0 +1,26 @@
+<?php
+
+use App\Http\Controllers\Tasks\ProjectController;
+use App\Http\Controllers\Tasks\TaskController;
+use App\Http\Middleware\EnsureActiveGroupMember;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth', 'verified', EnsureActiveGroupMember::class])->group(function () {
+    Route::get('/groups/{group}/projects', [ProjectController::class, 'index'])
+        ->name('groups.projects.index');
+    Route::post('/groups/{group}/projects', [ProjectController::class, 'store'])
+        ->name('groups.projects.store');
+    Route::get('/groups/{group}/projects/{project}', [ProjectController::class, 'show'])
+        ->scopeBindings()
+        ->name('groups.projects.show');
+    Route::patch('/groups/{group}/projects/{project}', [ProjectController::class, 'update'])
+        ->scopeBindings()
+        ->name('groups.projects.update');
+
+    Route::get('/groups/{group}/my-tasks', [TaskController::class, 'myTasks'])
+        ->name('groups.my-tasks');
+    Route::get('/groups/{group}/tasks', [TaskController::class, 'index'])
+        ->name('groups.tasks');
+    Route::post('/groups/{group}/tasks', [TaskController::class, 'store'])
+        ->name('groups.tasks.store');
+});

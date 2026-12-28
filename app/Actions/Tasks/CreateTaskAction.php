@@ -60,7 +60,7 @@ class CreateTaskAction
                 'user_id' => $assigneeId,
             ]);
 
-            return $task->load(['assignee:id,name,email', 'reviewer:id,name,email']);
+            return $task->load(['assignee:users.id,users.name,users.email', 'reviewer:id,name,email']);
         });
     }
 }

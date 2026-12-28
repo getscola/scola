@@ -15,7 +15,7 @@ class GroupTasksQuery
     public function forGroup(Group $group, array $filters = []): array
     {
         $query = Task::query()
-            ->with(['project:id,public_id,title', 'assignee:id,name,email', 'reviewer:id,name,email'])
+            ->with(['project:id,public_id,title', 'assignee:users.id,users.name,users.email', 'reviewer:id,name,email'])
             ->whereHas('project', function (Builder $q) use ($group, $filters): void {
                 $q->where('group_id', $group->id);
 

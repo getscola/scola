@@ -16,7 +16,7 @@ class MyTasksQuery
     public function forUserInGroup(User $user, Group $group, array $filters = []): array
     {
         $query = Task::query()
-            ->with(['project:id,public_id,title', 'assignee:id,name,email', 'reviewer:id,name,email'])
+            ->with(['project:id,public_id,title', 'assignee:users.id,users.name,users.email', 'reviewer:id,name,email'])
             ->whereHas('project', fn (Builder $q) => $q->where('group_id', $group->id))
             ->whereHas('assignment', fn (Builder $q) => $q->where('user_id', $user->id))
             ->orderBy('created_at');

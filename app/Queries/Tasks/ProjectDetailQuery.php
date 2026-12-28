@@ -20,7 +20,7 @@ class ProjectDetailQuery
         $isLeader = $group->isLeader($viewer);
 
         $tasksQuery = $project->tasks()
-            ->with(['assignee:id,name,email', 'reviewer:id,name,email'])
+            ->with(['assignee:users.id,users.name,users.email', 'reviewer:id,name,email'])
             ->orderBy('created_at');
 
         if (! $isLeader) {
