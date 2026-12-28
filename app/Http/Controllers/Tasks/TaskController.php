@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Tasks;
 
 use App\Actions\Tasks\CreateTaskAction;
+use App\Actions\Tasks\UpdateTaskAction;
 use App\Actions\Tasks\UpdateTaskStatusAction;
 use App\Exceptions\Tasks\TaskActionException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tasks\StoreTaskRequest;
+use App\Http\Requests\Tasks\UpdateTaskRequest;
 use App\Http\Requests\Tasks\UpdateTaskStatusRequest;
 use App\Models\Group;
 use App\Models\Task;
@@ -62,6 +64,17 @@ class TaskController extends Controller
         }
 
         return back()->with('success', 'Task created.');
+    }
+
+    public function update(UpdateTaskRequest $request, Group $group, Task $task, UpdateTaskAction $action): RedirectResponse
+    {
+        try {
+            $action->execute($task, $request->user(), $request->validated());
+        } catch (TaskActionException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        return back()->with('success', 'Task updated.');
     }
 
     public function updateStatus(UpdateTaskStatusRequest $request, Group $group, Task $task, UpdateTaskStatusAction $action): RedirectResponse
