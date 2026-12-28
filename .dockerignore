@@ -1,0 +1,15 @@
+.git
+.github
+.worktrees
+.superpowers
+docs
+node_modules
+vendor
+tests
+public/build
+storage/logs/*
+.env
+.env.*
+*.swp
+test.dot
+test.svg
