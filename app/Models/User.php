@@ -61,6 +61,17 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Group::class, 'leader_user_id');
     }
 
+    public function groupRoles(): BelongsToMany
+    {
+        return $this->belongsToMany(GroupRole::class, 'group_role_members', 'user_id', 'role_id')
+            ->withTimestamps();
+    }
+
+    public function ledRoles(): HasMany
+    {
+        return $this->hasMany(GroupRole::class, 'leader_user_id');
+    }
+
     public function taskAssignments(): HasMany
     {
         return $this->hasMany(TaskAssignment::class);

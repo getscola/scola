@@ -4,6 +4,7 @@ use App\Http\Controllers\Groups\GroupController;
 use App\Http\Controllers\Groups\GroupInviteController;
 use App\Http\Controllers\Groups\GroupLeadershipController;
 use App\Http\Controllers\Groups\GroupMembershipController;
+use App\Http\Controllers\Groups\GroupRoleController;
 use App\Http\Middleware\EnsureActiveGroupMember;
 use Illuminate\Support\Facades\Route;
 
@@ -27,5 +28,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/groups/{group}/members/{member}', [GroupMembershipController::class, 'destroy'])
             ->scopeBindings()
             ->name('groups.members.destroy');
+        Route::post('/groups/{group}/roles', [GroupRoleController::class, 'store'])
+            ->name('groups.roles.store');
+        Route::patch('/groups/{group}/roles/{role}', [GroupRoleController::class, 'update'])
+            ->scopeBindings()
+            ->name('groups.roles.update');
+        Route::delete('/groups/{group}/roles/{role}', [GroupRoleController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('groups.roles.destroy');
+        Route::put('/groups/{group}/roles/{role}/members', [GroupRoleController::class, 'syncMembers'])
+            ->scopeBindings()
+            ->name('groups.roles.members.sync');
     });
 });

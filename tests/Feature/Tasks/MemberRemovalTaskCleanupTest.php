@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Group;
+use App\Models\GroupRole;
+use App\Models\GroupRoleMember;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,4 +53,82 @@ test('removing a member clears reviewer assignments and unassigns unfinished tas
     expect($unfinished->fresh()->assignment)->toBeNull()
         ->and($completed->fresh()->assignment?->user_id)->toBe($member->id)
         ->and($reviewed->fresh()->reviewer_user_id)->toBeNull();
+});
+
+test('removing a member clears role leadership and role memberships in that group without affecting other groups', function () {
+    $leader = User::factory()->create();
+    $member = User::factory()->create();
+    $other = User::factory()->create();
+
+    $group = Group::create([
+        'name' => 'Target Group',
+        'creator_user_id' => $leader->id,
+        'leader_user_id' => $leader->id,
+    ]);
+    $group->memberships()->create(['user_id' => $leader->id]);
+    $group->memberships()->create(['user_id' => $member->id]);
+    $group->memberships()->create(['user_id' => $other->id]);
+
+    $otherGroup = Group::create([
+        'name' => 'Other Group',
+        'creator_user_id' => $leader->id,
+        'leader_user_id' => $leader->id,
+    ]);
+    $otherGroup->memberships()->create(['user_id' => $leader->id]);
+    $otherGroup->memberships()->create(['user_id' => $member->id]);
+
+    $ledRole = GroupRole::create([
+        'group_id' => $group->id,
+        'name' => 'Backend',
+        'leader_user_id' => $member->id,
+    ]);
+    $memberRole = GroupRole::create([
+        'group_id' => $group->id,
+        'name' => 'QA',
+        'leader_user_id' => $other->id,
+    ]);
+    $otherGroupRole = GroupRole::create([
+        'group_id' => $otherGroup->id,
+        'name' => 'Design',
+        'leader_user_id' => $member->id,
+    ]);
+
+    GroupRoleMember::create(['role_id' => $ledRole->id, 'user_id' => $member->id]);
+    GroupRoleMember::create(['role_id' => $ledRole->id, 'user_id' => $other->id]);
+    GroupRoleMember::create(['role_id' => $memberRole->id, 'user_id' => $member->id]);
+    GroupRoleMember::create(['role_id' => $otherGroupRole->id, 'user_id' => $member->id]);
+
+    $this->actingAs($leader)
+        ->delete(route('groups.members.destroy', [$group, $member]))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('group_roles', [
+        'id' => $ledRole->id,
+        'leader_user_id' => null,
+    ]);
+    $this->assertDatabaseHas('group_roles', [
+        'id' => $memberRole->id,
+        'leader_user_id' => $other->id,
+    ]);
+    $this->assertDatabaseMissing('group_role_members', [
+        'role_id' => $ledRole->id,
+        'user_id' => $member->id,
+    ]);
+    $this->assertDatabaseHas('group_role_members', [
+        'role_id' => $ledRole->id,
+        'user_id' => $other->id,
+    ]);
+    $this->assertDatabaseMissing('group_role_members', [
+        'role_id' => $memberRole->id,
+        'user_id' => $member->id,
+    ]);
+
+    $this->assertDatabaseHas('group_roles', [
+        'id' => $otherGroupRole->id,
+        'leader_user_id' => $member->id,
+    ]);
+    $this->assertDatabaseHas('group_role_members', [
+        'role_id' => $otherGroupRole->id,
+        'user_id' => $member->id,
+    ]);
 });
