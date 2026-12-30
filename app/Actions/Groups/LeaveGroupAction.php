@@ -4,6 +4,7 @@ namespace App\Actions\Groups;
 
 use App\Events\Groups\GroupMemberRemoved;
 use App\Exceptions\Groups\GroupActionException;
+use App\Models\AccessRequest;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,7 @@ class LeaveGroupAction
             }
 
             $lockedGroup->memberships()->where('user_id', $user->id)->delete();
+            AccessRequest::revokeActiveForMember($lockedGroup->id, $user->id);
 
             $archived = false;
             if ($memberCount === 1) {

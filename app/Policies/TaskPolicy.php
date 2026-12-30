@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\AccessRequest;
 use App\Models\Group;
 use App\Models\Task;
 use App\Models\User;
@@ -31,7 +32,7 @@ class TaskPolicy
         return $group->isLeader($user) || $this->isRoleLeaderOfTask($user, $task);
     }
 
-    public function view(User $user, Task $task): bool
+    public function hasIntrinsicViewAccess(User $user, Task $task): bool
     {
         $task->loadMissing(['project.group', 'assignment', 'role']);
         $group = $task->project?->group;
@@ -44,6 +45,35 @@ class TaskPolicy
             || $this->isRoleLeaderOfTask($user, $task)
             || $this->isAssignee($user, $task)
             || $this->isAssignedReviewer($user, $task);
+    }
+
+    public function isReadOnlyViewer(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment', 'role']);
+        $group = $task->project?->group;
+
+        if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        if ($this->hasIntrinsicViewAccess($user, $task)) {
+            return false;
+        }
+
+        return AccessRequest::hasApprovedTaskAccess($user, $task);
+    }
+
+    public function view(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment', 'role']);
+        $group = $task->project?->group;
+
+        if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        return $this->hasIntrinsicViewAccess($user, $task)
+            || AccessRequest::hasApprovedTaskAccess($user, $task);
     }
 
     public function updateStatus(User $user, Task $task): bool

@@ -4,6 +4,7 @@ namespace App\Actions\Groups;
 
 use App\Events\Groups\GroupMemberRemoved;
 use App\Exceptions\Groups\GroupActionException;
+use App\Models\AccessRequest;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,7 @@ class RemoveGroupMemberAction
             }
 
             $lockedGroup->memberships()->where('user_id', $target->id)->delete();
+            AccessRequest::revokeActiveForMember($lockedGroup->id, $target->id, $leader->id);
 
             // Dispatch after commit so listeners never observe uncommitted state or fire on rollback.
             DB::afterCommit(fn () => GroupMemberRemoved::dispatch($lockedGroup, $target, 'removed'));

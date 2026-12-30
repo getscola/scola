@@ -64,6 +64,7 @@ class TaskDetailQuery
                 'updated_at' => $task->updated_at?->toIso8601String(),
             ],
             'allowed_status_transitions' => $this->policy->allowedStatusTransitions($viewer, $task),
+            'is_read_only_viewer' => $this->policy->isReadOnlyViewer($viewer, $task),
         ];
     }
 }

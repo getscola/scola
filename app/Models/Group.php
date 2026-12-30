@@ -110,4 +110,9 @@ class Group extends Model
     {
         return $this->hasManyThrough(Task::class, Project::class);
     }
+
+    public function accessRequests(): HasMany
+    {
+        return $this->hasMany(AccessRequest::class);
+    }
 }
