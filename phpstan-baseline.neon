@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$group_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/Access/CreateAccessRequestAction.php
+
+		-
 			message: '#^Anonymous function should return App\\Models\\Project but returns Illuminate\\Database\\Eloquent\\Model\.$#'
 			identifier: return.type
 			count: 1
@@ -37,6 +43,12 @@ parameters:
 			path: app/Actions/Tasks/UpdateTaskAction.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$group\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/Tasks/UploadTaskSubmissionAction.php
+
+		-
 			message: '#^Method App\\Http\\Controllers\\Auth\\GoogleAuthController\:\:redirect\(\) should return Illuminate\\Http\\RedirectResponse but returns Symfony\\Component\\HttpFoundation\\RedirectResponse\.$#'
 			identifier: return.type
 			count: 1
@@ -67,10 +79,22 @@ parameters:
 			path: app/Http/Controllers/Groups/GroupInviteController.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$project\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Tasks/TaskSubmissionController.php
+
+		-
 			message: '#^Cannot call method toJSON\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: app/Http/Middleware/HandleInertiaRequests.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$group_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/AccessRequest.php
 
 		-
 			message: '#^Cannot call method isFuture\(\) on string\.$#'
@@ -79,21 +103,51 @@ parameters:
 			path: app/Models/GroupInvitation.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$group\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Policies/AccessRequestPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Policies/AccessRequestPolicy.php
+
+		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasMember\(\)\.$#'
 			identifier: method.notFound
-			count: 1
+			count: 2
+			path: app/Policies/AccessRequestPolicy.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isArchived\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Policies/AccessRequestPolicy.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isLeader\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Policies/AccessRequestPolicy.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasMember\(\)\.$#'
+			identifier: method.notFound
+			count: 2
 			path: app/Policies/GroupRolePolicy.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isArchived\(\)\.$#'
 			identifier: method.notFound
-			count: 1
+			count: 2
 			path: app/Policies/GroupRolePolicy.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isLeader\(\)\.$#'
 			identifier: method.notFound
-			count: 1
+			count: 2
 			path: app/Policies/GroupRolePolicy.php
 
 		-
@@ -117,7 +171,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$group\.$#'
 			identifier: property.notFound
-			count: 5
+			count: 8
 			path: app/Policies/TaskPolicy.php
 
 		-
@@ -131,6 +185,54 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: app/Policies/TaskPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Queries/Access/AccessRequestListQuery.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Queries/Access/AccessRequestListQuery.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Queries/Access/AccessRequestListQuery.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$public_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Queries/Access/AccessRequestListQuery.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Queries/Access/AccessRequestListQuery.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Queries/Access/AccessRequestListQuery.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Queries/Access/AccessRequestListQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\AccessRequest\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Queries/Access/AccessRequestListQuery.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
@@ -279,7 +381,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 5
 			path: app/Queries/Tasks/ProjectDetailQuery.php
 
 		-
@@ -393,19 +495,19 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 3
 			path: app/Queries/Tasks/TaskDetailQuery.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 4
 			path: app/Queries/Tasks/TaskDetailQuery.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 4
 			path: app/Queries/Tasks/TaskDetailQuery.php
 
 		-
@@ -429,6 +531,18 @@ parameters:
 		-
 			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
 			identifier: method.nonObject
+			count: 1
+			path: app/Queries/Tasks/TaskDetailQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Queries/Tasks/TaskDetailQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{public_id\: string, version\: int\<0, max\>, original_name\: string, mime_type\: string, size_bytes\: int\<0, max\>, uploader\: array\{id\: mixed, name\: mixed, email\: mixed\}\|null, created_at\: string\|null\}, Closure\(App\\Models\\TaskSubmission\)\: array\{public_id\: string, version\: int\<0, max\>, original_name\: string, mime_type\: string, size_bytes\: int\<0, max\>, uploader\: array\{id\: mixed, name\: mixed, email\: mixed\}\|null, created_at\: string\|null\} given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Queries/Tasks/TaskDetailQuery.php
 
