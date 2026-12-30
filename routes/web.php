@@ -19,3 +19,5 @@ require __DIR__.'/groups.php';
 require __DIR__.'/tasks.php';
 require __DIR__.'/access.php';
 require __DIR__.'/notifications.php';
+require __DIR__.'/polls.php';
+require __DIR__.'/elections.php';
