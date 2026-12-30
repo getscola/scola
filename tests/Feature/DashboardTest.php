@@ -56,7 +56,6 @@ test('dashboard returns only the signed-in user assigned tasks from active membe
     ]);
     $myTask->assignment()->create([
         'user_id' => $user->id,
-        'assigned_by' => $peer->id,
     ]);
 
     $peerTask = $activeProject->tasks()->create([
@@ -67,7 +66,6 @@ test('dashboard returns only the signed-in user assigned tasks from active membe
     ]);
     $peerTask->assignment()->create([
         'user_id' => $peer->id,
-        'assigned_by' => $peer->id,
     ]);
 
     $archivedGroup = Group::create([
@@ -89,7 +87,6 @@ test('dashboard returns only the signed-in user assigned tasks from active membe
     ]);
     $archivedTask->assignment()->create([
         'user_id' => $user->id,
-        'assigned_by' => $user->id,
     ]);
 
     $this->actingAs($user)

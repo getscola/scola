@@ -2,8 +2,11 @@
 
 namespace App\Queries\Dashboard;
 
+use App\Models\Group;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 class DashboardQuery
@@ -45,21 +48,30 @@ class DashboardQuery
                 'priority',
                 'due_at',
             ])
-            ->map(fn (Task $task): array => [
-                'public_id' => $task->public_id,
-                'title' => $task->title,
-                'status' => $task->status,
-                'priority' => $task->priority,
-                'due_at' => $task->due_at?->toIso8601String(),
-                'project' => [
-                    'public_id' => $task->project->public_id,
-                    'title' => $task->project->title,
-                ],
-                'group' => [
-                    'public_id' => $task->project->group->public_id,
-                    'name' => $task->project->group->name,
-                ],
-            ])
+            ->map(function (Task $task): array {
+                /** @var Project $project */
+                $project = $task->project;
+                /** @var Group $group */
+                $group = $project->group;
+                /** @var CarbonInterface|null $dueAt */
+                $dueAt = $task->due_at;
+
+                return [
+                    'public_id' => $task->public_id,
+                    'title' => $task->title,
+                    'status' => $task->status,
+                    'priority' => $task->priority,
+                    'due_at' => $dueAt?->toIso8601String(),
+                    'project' => [
+                        'public_id' => $project->public_id,
+                        'title' => $project->title,
+                    ],
+                    'group' => [
+                        'public_id' => $group->public_id,
+                        'name' => $group->name,
+                    ],
+                ];
+            })
             ->values()
             ->all();
 
