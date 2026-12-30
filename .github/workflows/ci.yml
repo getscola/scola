@@ -24,6 +24,7 @@ jobs:
           key: composer-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: ./vendor/bin/pint --test
+      - run: composer analyse
 
   lint-js:
     runs-on: ubuntu-latest

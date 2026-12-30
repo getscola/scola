@@ -59,7 +59,7 @@ SCOLA gives college project teams one organized workspace to manage groups, proj
 | Database | PostgreSQL 16 |
 | File Storage | Private S3-compatible storage |
 | Testing | Pest 4, Vitest, Playwright |
-| Formatting and Linting | Laravel Pint, ESLint, Prettier |
+| Formatting and Linting | Laravel Pint, Larastan, ESLint, Prettier |
 
 ---
 
