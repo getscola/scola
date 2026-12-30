@@ -11,6 +11,10 @@ use Illuminate\Support\Facades\DB;
 
 class RemoveGroupMemberAction
 {
+    public function __construct(
+        private readonly ClearRemovedMemberAssignmentsAction $clearAssignments,
+    ) {}
+
     public function execute(Group $group, User $leader, User $target): void
     {
         DB::transaction(function () use ($group, $leader, $target): void {
@@ -34,6 +38,7 @@ class RemoveGroupMemberAction
 
             $lockedGroup->memberships()->where('user_id', $target->id)->delete();
             AccessRequest::revokeActiveForMember($lockedGroup->id, $target->id, $leader->id);
+            $this->clearAssignments->execute($lockedGroup, $target);
 
             // Dispatch after commit so listeners never observe uncommitted state or fire on rollback.
             DB::afterCommit(fn () => GroupMemberRemoved::dispatch($lockedGroup, $target, 'removed'));
