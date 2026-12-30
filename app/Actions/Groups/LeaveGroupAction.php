@@ -11,6 +11,10 @@ use Illuminate\Support\Facades\DB;
 
 class LeaveGroupAction
 {
+    public function __construct(
+        private readonly ClearRemovedMemberAssignmentsAction $clearAssignments,
+    ) {}
+
     public function execute(Group $group, User $user): bool
     {
         return DB::transaction(function () use ($group, $user): bool {
@@ -28,6 +32,7 @@ class LeaveGroupAction
 
             $lockedGroup->memberships()->where('user_id', $user->id)->delete();
             AccessRequest::revokeActiveForMember($lockedGroup->id, $user->id);
+            $this->clearAssignments->execute($lockedGroup, $user);
 
             $archived = false;
             if ($memberCount === 1) {
