@@ -9,12 +9,14 @@ use App\Models\Task;
 use App\Models\TaskClarificationRequest;
 use App\Models\User;
 use App\Policies\TaskPolicy;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\DB;
 
 class CreateTaskClarificationAction
 {
     public function __construct(
         private readonly TaskPolicy $policy,
+        private readonly NotificationDispatcher $notifications,
     ) {}
 
     public function execute(Group $group, Task $task, User $actor, string $question): TaskClarificationRequest
@@ -47,11 +49,21 @@ class CreateTaskClarificationAction
                 throw new TaskActionException('Only the task assignee can post clarification questions on this task.');
             }
 
-            return TaskClarificationRequest::create([
+            $clarification = TaskClarificationRequest::create([
                 'task_id' => $lockedTask->id,
                 'user_id' => $actor->id,
                 'question' => $trimmedQuestion,
             ]);
+
+            $this->notifications->dispatch(
+                recipients: $this->notifications->groupAndRoleLeaderIds($lockedGroup, $lockedTask->role_id),
+                eventType: 'clarification_requested',
+                message: "A clarification question was asked on task \"{$lockedTask->title}\".",
+                targetUrl: route('groups.tasks.show', [$lockedGroup, $lockedTask]),
+                excludeActor: $actor,
+            );
+
+            return $clarification;
         });
     }
 }

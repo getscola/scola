@@ -53,7 +53,7 @@ class HandleInertiaRequests extends Middleware
                     'messenger_url' => $user->messenger_url,
                 ] : null,
             ],
-            'unread_notifications_count' => fn () => 0,
+            'unread_notifications_count' => fn () => $user ? $user->unreadNotifications()->count() : 0,
             'groups' => fn () => $user ? $this->userGroupsQuery->forUser($user) : [],
             'flash' => [
                 'success' => fn () => $request->hasSession() ? $request->session()->get('success') : null,

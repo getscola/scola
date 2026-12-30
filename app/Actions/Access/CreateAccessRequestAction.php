@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Policies\GroupRolePolicy;
 use App\Policies\TaskPolicy;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,7 @@ class CreateAccessRequestAction
     public function __construct(
         private readonly TaskPolicy $taskPolicy,
         private readonly GroupRolePolicy $rolePolicy,
+        private readonly NotificationDispatcher $notifications,
     ) {}
 
     public function forTask(Group $group, Task $task, User $requester, ?string $reason = null): AccessRequest
@@ -56,7 +58,7 @@ class CreateAccessRequestAction
             }
 
             try {
-                return AccessRequest::create([
+                $accessRequest = AccessRequest::create([
                     'group_id' => $lockedGroup->id,
                     'requester_id' => $requester->id,
                     'task_id' => $task->id,
@@ -71,6 +73,16 @@ class CreateAccessRequestAction
 
                 throw $exception;
             }
+
+            $this->notifications->dispatch(
+                recipients: $this->notifications->groupAndRoleLeaderIds($lockedGroup, $task->role_id),
+                eventType: 'access_requested',
+                message: 'A group member requested read-only access to a task.',
+                targetUrl: route('groups.access-requests.index', $lockedGroup),
+                excludeActor: $requester,
+            );
+
+            return $accessRequest;
         });
     }
 
@@ -108,7 +120,7 @@ class CreateAccessRequestAction
             }
 
             try {
-                return AccessRequest::create([
+                $accessRequest = AccessRequest::create([
                     'group_id' => $lockedGroup->id,
                     'requester_id' => $requester->id,
                     'task_id' => null,
@@ -123,6 +135,16 @@ class CreateAccessRequestAction
 
                 throw $exception;
             }
+
+            $this->notifications->dispatch(
+                recipients: $this->notifications->groupAndRoleLeaderIds($lockedGroup, $role->id),
+                eventType: 'access_requested',
+                message: "A group member requested read-only access to the {$role->name} role board.",
+                targetUrl: route('groups.access-requests.index', $lockedGroup),
+                excludeActor: $requester,
+            );
+
+            return $accessRequest;
         });
     }
 
