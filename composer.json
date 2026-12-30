@@ -1,11 +1,12 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "getscola/scola",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Privacy-first web workspace for student project groups.",
     "keywords": [
+        "scola",
         "laravel",
-        "framework"
+        "student-groups"
     ],
     "license": "MIT",
     "require": {
