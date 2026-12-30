@@ -2,6 +2,7 @@
 
 namespace App\Queries\Tasks;
 
+use App\Models\AccessRequest;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -28,10 +29,18 @@ class ProjectDetailQuery
             ->orderBy('created_at');
 
         if (! $isLeader) {
-            $tasksQuery->where(function (Builder $query) use ($viewer): void {
+            $tasksQuery->where(function (Builder $query) use ($group, $viewer): void {
                 $query->whereHas('assignment', fn (Builder $q) => $q->where('user_id', $viewer->id))
                     ->orWhere('reviewer_user_id', $viewer->id)
-                    ->orWhereHas('role', fn (Builder $q) => $q->where('leader_user_id', $viewer->id));
+                    ->orWhereHas('role', fn (Builder $q) => $q->where('leader_user_id', $viewer->id))
+                    ->orWhereHas('accessRequests', fn (Builder $q) => $q
+                        ->where('group_id', $group->id)
+                        ->where('requester_id', $viewer->id)
+                        ->where('status', AccessRequest::STATUS_APPROVED))
+                    ->orWhereHas('role.accessRequests', fn (Builder $q) => $q
+                        ->where('group_id', $group->id)
+                        ->where('requester_id', $viewer->id)
+                        ->where('status', AccessRequest::STATUS_APPROVED));
             });
         }
 

@@ -56,4 +56,9 @@ class GroupRole extends Model
     {
         return $this->hasMany(Task::class, 'role_id');
     }
+
+    public function accessRequests(): HasMany
+    {
+        return $this->hasMany(AccessRequest::class, 'group_role_id');
+    }
 }

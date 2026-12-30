@@ -127,4 +127,9 @@ class Task extends Model
             'user_id',
         );
     }
+
+    public function accessRequests(): HasMany
+    {
+        return $this->hasMany(AccessRequest::class);
+    }
 }
