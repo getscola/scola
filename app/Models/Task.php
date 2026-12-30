@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Support\Str;
@@ -108,6 +109,11 @@ class Task extends Model
     public function assignment(): HasOne
     {
         return $this->hasOne(TaskAssignment::class);
+    }
+
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(TaskSubmission::class);
     }
 
     public function assignee(): HasOneThrough
