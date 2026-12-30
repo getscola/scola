@@ -7,12 +7,14 @@ use App\Models\AccessRequest;
 use App\Models\Group;
 use App\Models\User;
 use App\Policies\AccessRequestPolicy;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\DB;
 
 class RevokeAccessRequestAction
 {
     public function __construct(
         private readonly AccessRequestPolicy $policy,
+        private readonly NotificationDispatcher $notifications,
     ) {}
 
     public function execute(Group $group, AccessRequest $accessRequest, User $actor): AccessRequest
@@ -39,6 +41,18 @@ class RevokeAccessRequestAction
                 'decided_by' => $actor->id,
                 'decided_at' => now(),
             ]);
+
+            $message = $lockedRequest->task_id !== null
+                ? 'Your read-only access to a task was revoked.'
+                : 'Your read-only access to a role board was revoked.';
+
+            $this->notifications->dispatch(
+                recipients: (int) $lockedRequest->requester_id,
+                eventType: 'access_request_revoked',
+                message: $message,
+                targetUrl: route('groups.show', $lockedGroup),
+                excludeActor: $actor,
+            );
 
             return $lockedRequest->refresh();
         });

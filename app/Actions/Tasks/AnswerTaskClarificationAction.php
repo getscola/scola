@@ -9,12 +9,14 @@ use App\Models\Task;
 use App\Models\TaskClarificationRequest;
 use App\Models\User;
 use App\Policies\TaskPolicy;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\DB;
 
 class AnswerTaskClarificationAction
 {
     public function __construct(
         private readonly TaskPolicy $policy,
+        private readonly NotificationDispatcher $notifications,
     ) {}
 
     public function execute(
@@ -65,6 +67,14 @@ class AnswerTaskClarificationAction
                 'answered_by' => $actor->id,
                 'answered_at' => now(),
             ]);
+
+            $this->notifications->dispatch(
+                recipients: (int) $lockedClarification->user_id,
+                eventType: 'clarification_answered',
+                message: "Your clarification question on task \"{$lockedTask->title}\" was answered.",
+                targetUrl: route('groups.tasks.show', [$lockedGroup, $lockedTask]),
+                excludeActor: $actor,
+            );
 
             return $lockedClarification->refresh();
         });

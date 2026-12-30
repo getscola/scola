@@ -9,12 +9,14 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Policies\TaskPolicy;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\DB;
 
 class DecideDeadlineExtensionRequestAction
 {
     public function __construct(
         private readonly TaskPolicy $policy,
+        private readonly NotificationDispatcher $notifications,
     ) {}
 
     public function execute(
@@ -69,6 +71,14 @@ class DecideDeadlineExtensionRequestAction
                 $lockedTask->due_at = $lockedExtension->proposed_due_at;
                 $lockedTask->save();
             }
+
+            $this->notifications->dispatch(
+                recipients: (int) $lockedExtension->user_id,
+                eventType: 'extension_decided',
+                message: "Your deadline extension request for task \"{$lockedTask->title}\" was {$decision}.",
+                targetUrl: route('groups.tasks.show', [$group, $lockedTask]),
+                excludeActor: $decider,
+            );
 
             return $lockedExtension->refresh();
         });

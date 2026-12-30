@@ -7,6 +7,7 @@ use App\Models\Task;
 use App\Models\TaskSubmission;
 use App\Models\User;
 use App\Policies\TaskPolicy;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -19,6 +20,7 @@ class UploadTaskSubmissionAction
 {
     public function __construct(
         private readonly TaskPolicy $policy,
+        private readonly NotificationDispatcher $notifications,
     ) {}
 
     /**
@@ -78,6 +80,21 @@ class UploadTaskSubmissionAction
                         'storage_path' => $meta['storage_path'],
                     ]));
                 }
+
+                $group = $task->project->group;
+                $recipientIds = $this->notifications->groupAndRoleLeaderIds($group, $lockedTask->role_id);
+
+                if ($lockedTask->reviewer_user_id !== null) {
+                    $recipientIds[] = (int) $lockedTask->reviewer_user_id;
+                }
+
+                $this->notifications->dispatch(
+                    recipients: $recipientIds,
+                    eventType: 'submission_uploaded',
+                    message: "A new submission (v{$nextVersion}) was uploaded for task \"{$lockedTask->title}\".",
+                    targetUrl: route('groups.tasks.show', [$group, $lockedTask]),
+                    excludeActor: $actor,
+                );
 
                 return $created;
             });

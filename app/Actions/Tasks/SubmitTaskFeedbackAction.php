@@ -7,12 +7,14 @@ use App\Models\Task;
 use App\Models\TaskFeedback;
 use App\Models\User;
 use App\Policies\TaskPolicy;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\DB;
 
 class SubmitTaskFeedbackAction
 {
     public function __construct(
         private readonly TaskPolicy $policy,
+        private readonly NotificationDispatcher $notifications,
     ) {}
 
     public function execute(Task $task, User $actor, string $actionType, string $body): TaskFeedback
@@ -48,12 +50,33 @@ class SubmitTaskFeedbackAction
                 TaskFeedback::ACTION_REOPEN => $this->transitionForReopen($lockedTask),
             };
 
-            return TaskFeedback::create([
+            $feedback = TaskFeedback::create([
                 'task_id' => $lockedTask->id,
                 'user_id' => $actor->id,
                 'action_type' => $actionType,
                 'body' => $trimmedBody,
             ]);
+
+            $assigneeId = $lockedTask->assignment?->user_id;
+
+            if ($assigneeId !== null) {
+                [$eventType, $message] = match ($actionType) {
+                    TaskFeedback::ACTION_APPROVE => ['task_approved', "Your task \"{$lockedTask->title}\" was approved."],
+                    TaskFeedback::ACTION_REQUEST_CHANGES => ['task_changes_requested', "Changes were requested on your task \"{$lockedTask->title}\"."],
+                    TaskFeedback::ACTION_REOPEN => ['task_reopened', "Your completed task \"{$lockedTask->title}\" was reopened."],
+                    default => ['task_feedback_added', "New review feedback was added to your task \"{$lockedTask->title}\"."],
+                };
+
+                $this->notifications->dispatch(
+                    recipients: $assigneeId,
+                    eventType: $eventType,
+                    message: $message,
+                    targetUrl: route('groups.tasks.show', [$lockedTask->project->group, $lockedTask]),
+                    excludeActor: $actor,
+                );
+            }
+
+            return $feedback;
         });
     }
 

@@ -9,12 +9,14 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Policies\TaskPolicy;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\DB;
 
 class CreateDeadlineExtensionRequestAction
 {
     public function __construct(
         private readonly TaskPolicy $policy,
+        private readonly NotificationDispatcher $notifications,
     ) {}
 
     /**
@@ -51,13 +53,23 @@ class CreateDeadlineExtensionRequestAction
                 throw new TaskActionException('A reason is required to request a deadline extension.');
             }
 
-            return DeadlineExtensionRequest::create([
+            $extension = DeadlineExtensionRequest::create([
                 'task_id' => $lockedTask->id,
                 'user_id' => $actor->id,
                 'proposed_due_at' => $data['proposed_due_at'],
                 'reason' => $reason,
                 'status' => DeadlineExtensionRequest::STATUS_PENDING,
             ]);
+
+            $this->notifications->dispatch(
+                recipients: $this->notifications->groupAndRoleLeaderIds($group, $lockedTask->role_id),
+                eventType: 'extension_requested',
+                message: "A deadline extension was requested for task \"{$lockedTask->title}\".",
+                targetUrl: route('groups.tasks.show', [$group, $lockedTask]),
+                excludeActor: $actor,
+            );
+
+            return $extension;
         });
     }
 }

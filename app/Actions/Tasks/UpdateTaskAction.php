@@ -7,10 +7,15 @@ use App\Models\GroupRole;
 use App\Models\GroupRoleMember;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\DB;
 
 class UpdateTaskAction
 {
+    public function __construct(
+        private readonly NotificationDispatcher $notifications,
+    ) {}
+
     /**
      * @param  array{title?: string, description?: string|null, role_id?: int|null, assignee_user_id?: int|null, reviewer_user_id?: int|null, priority?: string, due_at?: string|null}  $data
      */
@@ -85,6 +90,9 @@ class UpdateTaskAction
                 }
             }
 
+            $previousAssigneeId = $lockedTask->assignment?->user_id;
+            $previousDueAt = $lockedTask->due_at?->toIso8601String();
+
             foreach (['title', 'description', 'priority', 'due_at'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $lockedTask->{$field} = $data[$field];
@@ -101,6 +109,26 @@ class UpdateTaskAction
                 $lockedTask->assignment()->updateOrCreate(
                     ['task_id' => $lockedTask->id],
                     ['user_id' => $targetAssigneeId],
+                );
+            }
+
+            $targetUrl = route('groups.tasks.show', [$group, $lockedTask]);
+
+            if ($targetAssigneeId !== null && $targetAssigneeId !== $previousAssigneeId) {
+                $this->notifications->dispatch(
+                    recipients: $targetAssigneeId,
+                    eventType: 'task_assigned',
+                    message: "You were assigned a task: \"{$lockedTask->title}\".",
+                    targetUrl: $targetUrl,
+                    excludeActor: $actor,
+                );
+            } elseif ($targetAssigneeId !== null && array_key_exists('due_at', $data) && $lockedTask->due_at?->toIso8601String() !== $previousDueAt) {
+                $this->notifications->dispatch(
+                    recipients: $targetAssigneeId,
+                    eventType: 'task_due_date_changed',
+                    message: "The due date for task \"{$lockedTask->title}\" was updated.",
+                    targetUrl: $targetUrl,
+                    excludeActor: $actor,
                 );
             }
 
