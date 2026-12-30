@@ -61,6 +61,10 @@ RUN { \
         echo "opcache.validate_timestamps = 0"; \
         echo "opcache.memory_consumption = 128"; \
         echo "opcache.max_accelerated_files = 10000"; \
+        echo "upload_max_filesize = 12M"; \
+        echo "post_max_size = 60M"; \
+        echo "max_file_uploads = 10"; \
+        echo "memory_limit = 256M"; \
     } > /usr/local/etc/php/conf.d/production.ini
 
 WORKDIR /var/www/html
