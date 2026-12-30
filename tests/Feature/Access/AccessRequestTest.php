@@ -109,7 +109,7 @@ test('database enforces status check, exactly-one-target check, and partial uniq
     $roleTask = $fixture['roleTask'];
     $backendRole = $fixture['backendRole'];
 
-    expect(fn () => DB::table('access_requests')->insert([
+    expect(fn () => DB::transaction(fn () => DB::table('access_requests')->insert([
         'group_id' => $group->id,
         'requester_id' => $member->id,
         'task_id' => $roleTask->id,
@@ -117,9 +117,9 @@ test('database enforces status check, exactly-one-target check, and partial uniq
         'status' => 'invalid_status',
         'created_at' => now(),
         'updated_at' => now(),
-    ]))->toThrow(QueryException::class);
+    ])))->toThrow(QueryException::class);
 
-    expect(fn () => DB::table('access_requests')->insert([
+    expect(fn () => DB::transaction(fn () => DB::table('access_requests')->insert([
         'group_id' => $group->id,
         'requester_id' => $member->id,
         'task_id' => null,
@@ -127,9 +127,9 @@ test('database enforces status check, exactly-one-target check, and partial uniq
         'status' => AccessRequest::STATUS_PENDING,
         'created_at' => now(),
         'updated_at' => now(),
-    ]))->toThrow(QueryException::class);
+    ])))->toThrow(QueryException::class);
 
-    expect(fn () => DB::table('access_requests')->insert([
+    expect(fn () => DB::transaction(fn () => DB::table('access_requests')->insert([
         'group_id' => $group->id,
         'requester_id' => $member->id,
         'task_id' => $roleTask->id,
@@ -137,7 +137,7 @@ test('database enforces status check, exactly-one-target check, and partial uniq
         'status' => AccessRequest::STATUS_PENDING,
         'created_at' => now(),
         'updated_at' => now(),
-    ]))->toThrow(QueryException::class);
+    ])))->toThrow(QueryException::class);
 
     $pendingTaskReq = AccessRequest::create([
         'group_id' => $group->id,
@@ -146,12 +146,12 @@ test('database enforces status check, exactly-one-target check, and partial uniq
         'status' => AccessRequest::STATUS_PENDING,
     ]);
 
-    expect(fn () => AccessRequest::create([
+    expect(fn () => DB::transaction(fn () => AccessRequest::create([
         'group_id' => $group->id,
         'requester_id' => $member->id,
         'task_id' => $roleTask->id,
         'status' => AccessRequest::STATUS_APPROVED,
-    ]))->toThrow(QueryException::class);
+    ])))->toThrow(QueryException::class);
 
     $pendingTaskReq->update(['status' => AccessRequest::STATUS_REVOKED]);
 
@@ -170,12 +170,12 @@ test('database enforces status check, exactly-one-target check, and partial uniq
         'status' => AccessRequest::STATUS_PENDING,
     ]);
 
-    expect(fn () => AccessRequest::create([
+    expect(fn () => DB::transaction(fn () => AccessRequest::create([
         'group_id' => $group->id,
         'requester_id' => $member->id,
         'group_role_id' => $backendRole->id,
         'status' => AccessRequest::STATUS_PENDING,
-    ]))->toThrow(QueryException::class);
+    ])))->toThrow(QueryException::class);
 
     $pendingRoleReq->update(['status' => AccessRequest::STATUS_DENIED]);
 
