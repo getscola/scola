@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Tasks\DeadlineExtensionController;
 use App\Http\Controllers\Tasks\ProjectController;
+use App\Http\Controllers\Tasks\TaskClarificationController;
 use App\Http\Controllers\Tasks\TaskController;
 use App\Http\Controllers\Tasks\TaskFeedbackController;
 use App\Http\Controllers\Tasks\TaskSubmissionController;
@@ -53,4 +54,10 @@ Route::middleware(['auth', 'verified', EnsureActiveGroupMember::class])->group(f
         ->name('groups.tasks.extensions.store');
     Route::post('/groups/{group}/extensions/{extension}/decide', [DeadlineExtensionController::class, 'decide'])
         ->name('groups.extensions.decide');
+
+    Route::post('/groups/{group}/tasks/{task}/clarifications', [TaskClarificationController::class, 'store'])
+        ->scopeBindings()
+        ->name('groups.tasks.clarifications.store');
+    Route::post('/groups/{group}/clarifications/{clarification}/answer', [TaskClarificationController::class, 'answer'])
+        ->name('groups.clarifications.answer');
 });

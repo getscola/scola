@@ -5,6 +5,7 @@ namespace App\Queries\Tasks;
 use App\Models\DeadlineExtensionRequest;
 use App\Models\Group;
 use App\Models\Task;
+use App\Models\TaskClarificationRequest;
 use App\Models\TaskFeedback;
 use App\Models\TaskSubmission;
 use App\Models\User;
@@ -43,6 +44,11 @@ class TaskDetailQuery
                 ->select(['id', 'task_id', 'user_id', 'proposed_due_at', 'reason', 'status', 'decided_by', 'decided_at', 'created_at'])
                 ->with(['requester:id,name,email', 'decider:id,name,email'])
                 ->orderByDesc('id'),
+            'clarificationRequests' => fn ($query) => $query
+                ->select(['id', 'task_id', 'user_id', 'question', 'answer', 'answered_by', 'answered_at', 'created_at'])
+                ->with(['requester:id,name,email', 'answeredBy:id,name,email'])
+                ->orderBy('created_at')
+                ->orderBy('id'),
         ]);
 
         return [
@@ -83,6 +89,8 @@ class TaskDetailQuery
             'allowed_status_transitions' => $this->policy->allowedStatusTransitions($viewer, $task),
             'can_review' => $this->policy->canReview($viewer, $task),
             'is_read_only_viewer' => $this->policy->isReadOnlyViewer($viewer, $task),
+            'can_ask_clarification' => $this->policy->askClarification($viewer, $task),
+            'can_answer_clarification' => $this->policy->answerClarification($viewer, $task),
             'submissions' => $task->submissions->map(fn (TaskSubmission $submission): array => [
                 'public_id' => $submission->public_id,
                 'version' => $submission->version,
@@ -125,6 +133,28 @@ class TaskDetailQuery
                 'decided_at' => $extension->decided_at?->toIso8601String(),
                 'created_at' => $extension->created_at?->toIso8601String(),
             ])->values()->all(),
+            'clarifications' => $task->clarificationRequests->map(function (TaskClarificationRequest $clarification): array {
+                $requester = $clarification->requester;
+                $answeredBy = $clarification->answeredBy;
+
+                return [
+                    'id' => $clarification->id,
+                    'question' => $clarification->question,
+                    'requester' => $requester instanceof User ? [
+                        'id' => $requester->id,
+                        'name' => $requester->name,
+                        'email' => $requester->email,
+                    ] : null,
+                    'answer' => $clarification->answer,
+                    'answered_by' => $answeredBy instanceof User ? [
+                        'id' => $answeredBy->id,
+                        'name' => $answeredBy->name,
+                        'email' => $answeredBy->email,
+                    ] : null,
+                    'answered_at' => $clarification->answered_at?->toIso8601String(),
+                    'created_at' => $clarification->created_at?->toIso8601String(),
+                ];
+            })->values()->all(),
         ];
     }
 }

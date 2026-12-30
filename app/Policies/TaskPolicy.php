@@ -142,6 +142,46 @@ class TaskPolicy
         return false;
     }
 
+    public function askClarification(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment']);
+        $project = $task->project;
+        $group = $project instanceof Project ? $project->group : null;
+
+        if (! $group instanceof Group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        return $this->isAssignee($user, $task);
+    }
+
+    /**
+     * Determine whether the user can answer clarification questions on a task.
+     * Only the Group Leader or that task's Role Leader may answer.
+     * A Role Leader cannot answer clarifications for their own assigned task,
+     * and a Group Leader can answer their own only when no Assigned Reviewer is set.
+     */
+    public function answerClarification(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment', 'role']);
+        $project = $task->project;
+        $group = $project instanceof Project ? $project->group : null;
+
+        if (! $group instanceof Group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        if ($group->isLeader($user)) {
+            return ! ($this->isAssignee($user, $task) && $task->reviewer_user_id !== null);
+        }
+
+        if ($this->isRoleLeaderOfTask($user, $task)) {
+            return ! $this->isAssignee($user, $task);
+        }
+
+        return false;
+    }
+
     public function isRoleLeaderOfTask(User $user, Task $task): bool
     {
         $task->loadMissing('role');

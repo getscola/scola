@@ -124,6 +124,14 @@ class Task extends Model
         return $this->hasMany(TaskFeedback::class);
     }
 
+    /**
+     * @return HasMany<TaskClarificationRequest, $this>
+     */
+    public function clarificationRequests(): HasMany
+    {
+        return $this->hasMany(TaskClarificationRequest::class);
+    }
+
     public function assignee(): HasOneThrough
     {
         return $this->hasOneThrough(
