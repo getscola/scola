@@ -64,11 +64,14 @@ class ElectionListQuery
             ->select('users.id', 'users.name', 'users.email')
             ->orderBy('users.name')
             ->get()
-            ->map(fn ($member): array => [
-                'id' => $member->id,
-                'name' => $member->name,
-                'email' => $member->email,
-            ])
+            ->map(function ($member): array {
+                /** @var User $member */
+                return [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'email' => $member->email,
+                ];
+            })
             ->values()
             ->all();
 
