@@ -8,9 +8,11 @@ Route::middleware(['auth', 'verified', EnsureActiveGroupMember::class])->group(f
     Route::get('/groups/{group}/access-requests', [AccessRequestController::class, 'index'])
         ->name('groups.access-requests.index');
     Route::post('/groups/{group}/tasks/{task}/access-requests', [AccessRequestController::class, 'storeForTask'])
+        ->middleware('throttle:10,1')
         ->scopeBindings()
         ->name('groups.tasks.access-requests.store');
     Route::post('/groups/{group}/roles/{role}/access-requests', [AccessRequestController::class, 'storeForRole'])
+        ->middleware('throttle:10,1')
         ->scopeBindings()
         ->name('groups.roles.access-requests.store');
     Route::post('/groups/{group}/access-requests/{accessRequest}/decide', [AccessRequestController::class, 'decide'])
