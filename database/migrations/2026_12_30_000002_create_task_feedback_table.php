@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\TaskFeedback;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $actionTypes = implode("', '", TaskFeedback::ACTION_TYPES);
+        $actionTypes = implode("', '", ['note', 'approve', 'request_changes', 'reopen']);
 
         Schema::create('task_feedback', function (Blueprint $table) {
             $table->id();
