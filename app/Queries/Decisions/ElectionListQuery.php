@@ -7,6 +7,7 @@ use App\Models\ElectionCandidate;
 use App\Models\ElectionVote;
 use App\Models\Group;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class ElectionListQuery
 {
@@ -48,7 +49,7 @@ class ElectionListQuery
         $voteCountsByElection = [];
 
         if ($resultVisibleElectionIds !== []) {
-            $rows = ElectionVote::query()
+            $rows = DB::table('election_votes')
                 ->selectRaw('election_id, candidate_id, COUNT(*) as vote_count')
                 ->whereIn('election_id', $resultVisibleElectionIds)
                 ->groupBy('election_id', 'candidate_id')
@@ -63,7 +64,7 @@ class ElectionListQuery
             ->select('users.id', 'users.name', 'users.email')
             ->orderBy('users.name')
             ->get()
-            ->map(fn (User $member): array => [
+            ->map(fn ($member): array => [
                 'id' => $member->id,
                 'name' => $member->name,
                 'email' => $member->email,

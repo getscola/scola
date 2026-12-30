@@ -5,7 +5,6 @@ namespace App\Actions\Decisions;
 use App\Exceptions\Decisions\ElectionActionException;
 use App\Models\Election;
 use App\Models\ElectionCandidate;
-use App\Models\ElectionVote;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +39,7 @@ class CloseElectionAction
      */
     public function finalizeLocked(Election $lockedElection): Election
     {
-        $tallies = ElectionVote::query()
+        $tallies = DB::table('election_votes')
             ->selectRaw('candidate_id, COUNT(*) as vote_count')
             ->where('election_id', $lockedElection->id)
             ->groupBy('candidate_id')

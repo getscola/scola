@@ -2,11 +2,28 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $group_id
+ * @property int $created_by
+ * @property int|null $winner_user_id
+ * @property string $status
+ * @property Carbon|null $closes_at
+ * @property Carbon|null $closed_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Group|null $group
+ * @property-read User|null $creator
+ * @property-read User|null $winner
+ * @property-read Collection<int, ElectionCandidate> $candidates
+ */
 class Election extends Model
 {
     use HasFactory;
@@ -61,26 +78,41 @@ class Election extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Group, $this>
+     */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function winner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'winner_user_id');
     }
 
+    /**
+     * @return HasMany<ElectionCandidate, $this>
+     */
     public function candidates(): HasMany
     {
         return $this->hasMany(ElectionCandidate::class);
     }
 
+    /**
+     * @return HasMany<ElectionVote, $this>
+     */
     public function votes(): HasMany
     {
         return $this->hasMany(ElectionVote::class);
