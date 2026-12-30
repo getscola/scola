@@ -115,4 +115,9 @@ class Group extends Model
     {
         return $this->hasMany(AccessRequest::class);
     }
+
+    public function elections(): HasMany
+    {
+        return $this->hasMany(Election::class);
+    }
 }
