@@ -44,6 +44,7 @@ Route::middleware(['auth', 'verified', EnsureActiveGroupMember::class])->group(f
         ->name('groups.tasks.feedback.store');
 
     Route::post('/groups/{group}/tasks/{task}/submissions', [TaskSubmissionController::class, 'store'])
+        ->middleware('throttle:10,1')
         ->scopeBindings()
         ->name('groups.tasks.submissions.store');
     Route::get('/groups/{group}/submissions/{submission}/download', [TaskSubmissionController::class, 'download'])
