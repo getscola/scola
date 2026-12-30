@@ -4,6 +4,7 @@ namespace App\Queries\Tasks;
 
 use App\Models\Group;
 use App\Models\Task;
+use App\Models\TaskFeedback;
 use App\Models\TaskSubmission;
 use App\Models\User;
 use App\Policies\TaskPolicy;
@@ -31,6 +32,11 @@ class TaskDetailQuery
                 ->select(['id', 'public_id', 'task_id', 'user_id', 'version', 'original_name', 'mime_type', 'size_bytes', 'created_at'])
                 ->with('uploader:id,name,email')
                 ->orderByDesc('version')
+                ->orderBy('id'),
+            'feedback' => fn ($query) => $query
+                ->select(['id', 'task_id', 'user_id', 'action_type', 'body', 'created_at'])
+                ->with('author:id,name,email')
+                ->orderBy('created_at')
                 ->orderBy('id'),
         ]);
 
@@ -70,6 +76,7 @@ class TaskDetailQuery
                 'updated_at' => $task->updated_at?->toIso8601String(),
             ],
             'allowed_status_transitions' => $this->policy->allowedStatusTransitions($viewer, $task),
+            'can_review' => $this->policy->canReview($viewer, $task),
             'is_read_only_viewer' => $this->policy->isReadOnlyViewer($viewer, $task),
             'submissions' => $task->submissions->map(fn (TaskSubmission $submission): array => [
                 'public_id' => $submission->public_id,
@@ -83,6 +90,17 @@ class TaskDetailQuery
                     'email' => $submission->uploader->email,
                 ] : null,
                 'created_at' => $submission->created_at?->toIso8601String(),
+            ])->values()->all(),
+            'feedback' => $task->feedback->map(fn (TaskFeedback $entry): array => [
+                'id' => $entry->id,
+                'action_type' => $entry->action_type,
+                'body' => $entry->body,
+                'author' => $entry->author ? [
+                    'id' => $entry->author->id,
+                    'name' => $entry->author->name,
+                    'email' => $entry->author->email,
+                ] : null,
+                'created_at' => $entry->created_at?->toIso8601String(),
             ])->values()->all(),
         ];
     }
