@@ -85,7 +85,6 @@ class CreateTaskAction
                 throw new TaskActionException('The reviewer must be an active member of this group.');
             }
 
-            /** @var Task $task */
             $task = $project->tasks()->create([
                 'role_id' => $roleId,
                 'created_by' => $actor->id,
@@ -104,12 +103,13 @@ class CreateTaskAction
             }
 
             $targetUrl = route('groups.tasks.show', [$group, $task]);
+            $taskTitle = (string) $task->getAttribute('title');
 
             if ($assigneeId !== null) {
                 $this->notifications->dispatch(
                     recipients: $assigneeId,
                     eventType: 'task_assigned',
-                    message: "You were assigned a task: \"{$task->title}\".",
+                    message: "You were assigned a task: \"{$taskTitle}\".",
                     targetUrl: $targetUrl,
                     excludeActor: $actor,
                 );
@@ -119,7 +119,7 @@ class CreateTaskAction
                 $this->notifications->dispatch(
                     recipients: $reviewerId,
                     eventType: 'task_assigned',
-                    message: "You were assigned as reviewer for task: \"{$task->title}\".",
+                    message: "You were assigned as reviewer for task: \"{$taskTitle}\".",
                     targetUrl: $targetUrl,
                     excludeActor: $actor,
                 );
