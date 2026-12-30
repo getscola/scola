@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Tasks\DeadlineExtensionController;
 use App\Http\Controllers\Tasks\ProjectController;
 use App\Http\Controllers\Tasks\TaskController;
 use App\Http\Controllers\Tasks\TaskFeedbackController;
@@ -46,4 +47,10 @@ Route::middleware(['auth', 'verified', EnsureActiveGroupMember::class])->group(f
         ->name('groups.tasks.submissions.store');
     Route::get('/groups/{group}/submissions/{submission}/download', [TaskSubmissionController::class, 'download'])
         ->name('groups.submissions.download');
+
+    Route::post('/groups/{group}/tasks/{task}/extensions', [DeadlineExtensionController::class, 'store'])
+        ->scopeBindings()
+        ->name('groups.tasks.extensions.store');
+    Route::post('/groups/{group}/extensions/{extension}/decide', [DeadlineExtensionController::class, 'decide'])
+        ->name('groups.extensions.decide');
 });

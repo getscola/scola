@@ -2,6 +2,7 @@
 
 namespace App\Queries\Tasks;
 
+use App\Models\DeadlineExtensionRequest;
 use App\Models\Group;
 use App\Models\Task;
 use App\Models\TaskFeedback;
@@ -38,6 +39,10 @@ class TaskDetailQuery
                 ->with('author:id,name,email')
                 ->orderBy('created_at')
                 ->orderBy('id'),
+            'deadlineExtensionRequests' => fn ($query) => $query
+                ->select(['id', 'task_id', 'user_id', 'proposed_due_at', 'reason', 'status', 'decided_by', 'decided_at', 'created_at'])
+                ->with(['requester:id,name,email', 'decider:id,name,email'])
+                ->orderByDesc('id'),
         ]);
 
         return [
@@ -101,6 +106,24 @@ class TaskDetailQuery
                     'email' => $entry->author->email,
                 ] : null,
                 'created_at' => $entry->created_at?->toIso8601String(),
+            ])->values()->all(),
+            'extension_requests' => $task->deadlineExtensionRequests->map(fn (DeadlineExtensionRequest $extension): array => [
+                'id' => $extension->id,
+                'proposed_due_at' => $extension->proposed_due_at?->toIso8601String(),
+                'reason' => $extension->reason,
+                'status' => $extension->status,
+                'requester' => $extension->requester ? [
+                    'id' => $extension->requester->id,
+                    'name' => $extension->requester->name,
+                    'email' => $extension->requester->email,
+                ] : null,
+                'decider' => $extension->decider ? [
+                    'id' => $extension->decider->id,
+                    'name' => $extension->decider->name,
+                    'email' => $extension->decider->email,
+                ] : null,
+                'decided_at' => $extension->decided_at?->toIso8601String(),
+                'created_at' => $extension->created_at?->toIso8601String(),
             ])->values()->all(),
         ];
     }
