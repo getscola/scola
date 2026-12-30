@@ -6,8 +6,10 @@ use App\Exceptions\Tasks\TaskActionException;
 use App\Models\GroupRole;
 use App\Models\GroupRoleMember;
 use App\Models\Task;
+use App\Models\TaskAssignment;
 use App\Models\User;
 use App\Services\Notifications\NotificationDispatcher;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class UpdateTaskAction
@@ -90,8 +92,12 @@ class UpdateTaskAction
                 }
             }
 
-            $previousAssigneeId = $lockedTask->assignment?->user_id;
-            $previousDueAt = $lockedTask->due_at?->toIso8601String();
+            /** @var TaskAssignment|null $currentAssignment */
+            $currentAssignment = $lockedTask->assignment;
+            $previousAssigneeId = $currentAssignment?->user_id;
+            /** @var Carbon|null $currentDueAt */
+            $currentDueAt = $lockedTask->due_at;
+            $previousDueAt = $currentDueAt?->toIso8601String();
 
             foreach (['title', 'description', 'priority', 'due_at'] as $field) {
                 if (array_key_exists($field, $data)) {
@@ -114,6 +120,8 @@ class UpdateTaskAction
 
             $targetUrl = route('groups.tasks.show', [$group, $lockedTask]);
 
+            /** @var Carbon|null $updatedDueAt */
+            $updatedDueAt = $lockedTask->due_at;
             if ($targetAssigneeId !== null && $targetAssigneeId !== $previousAssigneeId) {
                 $this->notifications->dispatch(
                     recipients: $targetAssigneeId,
@@ -122,7 +130,7 @@ class UpdateTaskAction
                     targetUrl: $targetUrl,
                     excludeActor: $actor,
                 );
-            } elseif ($targetAssigneeId !== null && array_key_exists('due_at', $data) && $lockedTask->due_at?->toIso8601String() !== $previousDueAt) {
+            } elseif ($targetAssigneeId !== null && array_key_exists('due_at', $data) && $updatedDueAt?->toIso8601String() !== $previousDueAt) {
                 $this->notifications->dispatch(
                     recipients: $targetAssigneeId,
                     eventType: 'task_due_date_changed',

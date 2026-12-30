@@ -27,7 +27,7 @@ class NotificationController extends Controller
             ->withQueryString()
             ->through(function (DatabaseNotification $notification): array {
                 /** @var array<string, mixed> $data */
-                $data = is_array($notification->data) ? $notification->data : [];
+                $data = $notification->data;
 
                 return [
                     'id' => $notification->id,

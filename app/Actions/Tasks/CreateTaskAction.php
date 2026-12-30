@@ -85,6 +85,7 @@ class CreateTaskAction
                 throw new TaskActionException('The reviewer must be an active member of this group.');
             }
 
+            /** @var Task $task */
             $task = $project->tasks()->create([
                 'role_id' => $roleId,
                 'created_by' => $actor->id,

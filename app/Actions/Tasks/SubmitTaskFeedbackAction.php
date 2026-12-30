@@ -3,7 +3,9 @@
 namespace App\Actions\Tasks;
 
 use App\Exceptions\Tasks\TaskActionException;
+use App\Models\Project;
 use App\Models\Task;
+use App\Models\TaskAssignment;
 use App\Models\TaskFeedback;
 use App\Models\User;
 use App\Policies\TaskPolicy;
@@ -57,7 +59,9 @@ class SubmitTaskFeedbackAction
                 'body' => $trimmedBody,
             ]);
 
-            $assigneeId = $lockedTask->assignment?->user_id;
+            /** @var TaskAssignment|null $assignment */
+            $assignment = $lockedTask->assignment;
+            $assigneeId = $assignment?->user_id;
 
             if ($assigneeId !== null) {
                 [$eventType, $message] = match ($actionType) {
@@ -67,11 +71,14 @@ class SubmitTaskFeedbackAction
                     default => ['task_feedback_added', "New review feedback was added to your task \"{$lockedTask->title}\"."],
                 };
 
+                /** @var Project $project */
+                $project = $lockedTask->project;
+
                 $this->notifications->dispatch(
                     recipients: $assigneeId,
                     eventType: $eventType,
                     message: $message,
-                    targetUrl: route('groups.tasks.show', [$lockedTask->project->group, $lockedTask]),
+                    targetUrl: route('groups.tasks.show', [$project->group, $lockedTask]),
                     excludeActor: $actor,
                 );
             }

@@ -3,6 +3,7 @@
 namespace App\Actions\Tasks;
 
 use App\Exceptions\Tasks\TaskActionException;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskSubmission;
 use App\Models\User;
@@ -118,9 +119,11 @@ class UploadTaskSubmissionAction
     {
         $extension = $this->safeExtension($file);
         $objectId = (string) Str::orderedUuid();
+        /** @var Project $project */
+        $project = $task->project;
         $directory = sprintf(
             'submissions/%s/%s',
-            $task->project->group->public_id,
+            $project->group->public_id,
             $task->public_id,
         );
         $filename = $extension !== '' ? "{$objectId}.{$extension}" : $objectId;
