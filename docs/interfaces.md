@@ -78,12 +78,12 @@ Every rendered page and shared error page receives a common baseline data object
 
 | Method and Path | Allowed Actor | Request Inputs | Response Behavior and Data |
 | :--- | :--- | :--- | :--- |
-| GET /dashboard | Verified User | None | Renders dashboard with user summary, active groups list, and user's own assigned tasks across groups |
+| GET /dashboard | Verified User | None | Renders dashboard with shared user summary, shared active groups list, and only the signed-in user's assigned tasks across active groups with zero peer tasks, aggregate counts, or progress bars |
 | GET /groups | Verified User | None | Renders My Groups directory |
 | POST /groups | Verified User | Group name | Creates group, assigns creator as Group Leader, adds membership record, and redirects to group workspace |
 | GET /groups/{group} | Active Member | None | Renders group workspace; returns member directory with optional peer Messenger links and projects list without aggregate task counts |
 | POST /groups/join | Verified User | Join code | Validates active non-archived group and unexpired, unrevoked invite; blocks duplicate joins; adds member and redirects to group workspace |
-| GET /invites/{code} | Signed-in or Guest | Invite code | If signed-in, validates invite and joins or shows join confirmation; if guest, prompts sign-in then resumes join |
+| GET /invites/{code} | Signed-in or Guest | Invite code | Publicly renders invite preview with validity, authentication, and membership flags plus group summary when valid; stores intended destination for guests so signing in resumes the invite page; invalid, expired, revoked, or archived invites return a generic error and no group details |
 | POST /groups/{group}/invites | Group Leader | Optional expiration hours | Generates unique invite code and shareable link; redirects back with invite details |
 | DELETE /groups/{group}/invites/{invite} | Group Leader | None | Revokes invite code immediately and redirects back |
 | POST /groups/{group}/leave | Active Member | None | Requires Group Leader to transfer leadership first unless last remaining member, which archives the group and revokes invites; clears reviewer assignments, unassigns unfinished tasks, and redirects to groups list |
@@ -170,7 +170,7 @@ These interfaces support optional group decision features. Live vote counts are 
 | POST /groups/{group}/elections/{election}/vote | Active Member | Candidate identifier | Enforces one final vote per voter per election while open |
 | POST /groups/{group}/elections/{election}/close | Election Creator or Group Leader | None | Closes voting early, tallies secret votes, records winner if no tie, and alerts winner |
 | POST /groups/{group}/elections/{election}/respond | Election Winner | Accept or decline decision | Accepting marks election accepted and transfers Group Leader role atomically; declining marks election declined, leaves leadership unchanged, and prompts a new election |
-| GET /groups/{group}/wheel | Active Member | None | Renders optional Spin-the-Wheel casual tiebreaker page with zero impact on formal polls or elections |
+| GET /groups/{group}/wheel | Active Member | None | Deferred pending frontend issue #26; route is not yet registered until the Spin-the-Wheel page exists; intended to provide an optional casual tiebreaker with zero impact on formal polls or elections |
 
 ---
 
