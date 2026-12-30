@@ -2,11 +2,28 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $group_id
+ * @property int $created_by
+ * @property string $question
+ * @property string $rule
+ * @property string $status
+ * @property Carbon|null $closes_at
+ * @property Carbon|null $closed_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Group|null $group
+ * @property-read User|null $creator
+ * @property-read Collection<int, PollOption> $options
+ */
 class Poll extends Model
 {
     use HasFactory;
@@ -54,21 +71,33 @@ class Poll extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Group, $this>
+     */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * @return HasMany<PollOption, $this>
+     */
     public function options(): HasMany
     {
         return $this->hasMany(PollOption::class)->orderBy('id');
     }
 
+    /**
+     * @return HasMany<PollVote, $this>
+     */
     public function votes(): HasMany
     {
         return $this->hasMany(PollVote::class);

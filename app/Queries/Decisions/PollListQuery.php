@@ -8,6 +8,7 @@ use App\Models\PollOption;
 use App\Models\PollVote;
 use App\Models\User;
 use App\Support\Decisions\PollOutcomeCalculator;
+use Illuminate\Support\Facades\DB;
 
 class PollListQuery
 {
@@ -49,7 +50,7 @@ class PollListQuery
         // Secret ballot invariant: only aggregate votes for closed polls.
         $countsByPoll = [];
         if ($closedPollIds !== []) {
-            $rows = PollVote::query()
+            $rows = DB::table('poll_votes')
                 ->selectRaw('poll_id, poll_option_id, COUNT(*) as aggregate')
                 ->whereIn('poll_id', $closedPollIds)
                 ->groupBy('poll_id', 'poll_option_id')
