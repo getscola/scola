@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\AccessRequest;
 use App\Models\Group;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 
@@ -99,6 +100,46 @@ class TaskPolicy
         }
 
         return $this->isAssignee($user, $task);
+    }
+
+    public function requestDeadlineExtension(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment']);
+        $project = $task->project;
+        $group = $project instanceof Project ? $project->group : null;
+
+        if (! $group instanceof Group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        return $this->isAssignee($user, $task);
+    }
+
+    /**
+     * Determine whether the user can approve or reject deadline extension requests.
+     * Only the Group Leader or that task's Role Leader may decide.
+     * Role Leaders cannot decide extensions on their own assigned tasks.
+     * Group Leaders can decide their own only when no Assigned Reviewer is set.
+     */
+    public function decideDeadlineExtension(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment', 'role']);
+        $project = $task->project;
+        $group = $project instanceof Project ? $project->group : null;
+
+        if (! $group instanceof Group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        if ($group->isLeader($user)) {
+            return ! ($this->isAssignee($user, $task) && $task->reviewer_user_id !== null);
+        }
+
+        if ($this->isRoleLeaderOfTask($user, $task)) {
+            return ! $this->isAssignee($user, $task);
+        }
+
+        return false;
     }
 
     public function isRoleLeaderOfTask(User $user, Task $task): bool

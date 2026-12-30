@@ -140,4 +140,12 @@ class Task extends Model
     {
         return $this->hasMany(AccessRequest::class);
     }
+
+    /**
+     * @return HasMany<DeadlineExtensionRequest, $this>
+     */
+    public function deadlineExtensionRequests(): HasMany
+    {
+        return $this->hasMany(DeadlineExtensionRequest::class);
+    }
 }
