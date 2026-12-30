@@ -89,6 +89,18 @@ class TaskPolicy
             || $this->canReview($user, $task);
     }
 
+    public function uploadSubmission(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment']);
+        $group = $task->project?->group;
+
+        if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        return $this->isAssignee($user, $task);
+    }
+
     public function isRoleLeaderOfTask(User $user, Task $task): bool
     {
         $task->loadMissing('role');

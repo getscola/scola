@@ -4,6 +4,7 @@ namespace App\Queries\Tasks;
 
 use App\Models\Group;
 use App\Models\Task;
+use App\Models\TaskSubmission;
 use App\Models\User;
 use App\Policies\TaskPolicy;
 
@@ -26,6 +27,11 @@ class TaskDetailQuery
             'assignment',
             'assignee:users.id,users.name,users.email',
             'reviewer:id,name,email',
+            'submissions' => fn ($query) => $query
+                ->select(['id', 'public_id', 'task_id', 'user_id', 'version', 'original_name', 'mime_type', 'size_bytes', 'created_at'])
+                ->with('uploader:id,name,email')
+                ->orderByDesc('version')
+                ->orderBy('id'),
         ]);
 
         return [
@@ -65,6 +71,19 @@ class TaskDetailQuery
             ],
             'allowed_status_transitions' => $this->policy->allowedStatusTransitions($viewer, $task),
             'is_read_only_viewer' => $this->policy->isReadOnlyViewer($viewer, $task),
+            'submissions' => $task->submissions->map(fn (TaskSubmission $submission): array => [
+                'public_id' => $submission->public_id,
+                'version' => $submission->version,
+                'original_name' => $submission->original_name,
+                'mime_type' => $submission->mime_type,
+                'size_bytes' => $submission->size_bytes,
+                'uploader' => $submission->uploader ? [
+                    'id' => $submission->uploader->id,
+                    'name' => $submission->uploader->name,
+                    'email' => $submission->uploader->email,
+                ] : null,
+                'created_at' => $submission->created_at?->toIso8601String(),
+            ])->values()->all(),
         ];
     }
 }

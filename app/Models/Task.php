@@ -111,6 +111,11 @@ class Task extends Model
         return $this->hasOne(TaskAssignment::class);
     }
 
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(TaskSubmission::class);
+    }
+
     public function assignee(): HasOneThrough
     {
         return $this->hasOneThrough(
