@@ -41,4 +41,6 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'health_check_token' => env('HEALTH_CHECK_TOKEN'),
+
 ];
