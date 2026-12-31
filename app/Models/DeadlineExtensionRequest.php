@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
-use Carbon\Carbon;
+use Database\Factories\DeadlineExtensionRequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DeadlineExtensionRequest extends Model
 {
+    /** @use HasFactory<DeadlineExtensionRequestFactory> */
     use HasFactory;
 
     public const STATUS_PENDING = 'pending';
@@ -70,16 +72,25 @@ class DeadlineExtensionRequest extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Task, $this>
+     */
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');

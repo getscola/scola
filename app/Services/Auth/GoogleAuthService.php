@@ -49,7 +49,7 @@ class GoogleAuthService
      */
     private function assertVerifiedPayload(SocialiteUser $googleUser): array
     {
-        $raw = $googleUser instanceof SocialiteTwoUser ? ($googleUser->user ?? []) : [];
+        $raw = $googleUser instanceof SocialiteTwoUser ? $googleUser->user : [];
         $emailVerified = ($raw['email_verified'] ?? false) === true;
         $googleId = trim((string) $googleUser->getId());
         $email = strtolower(trim((string) $googleUser->getEmail()));

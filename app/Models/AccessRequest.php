@@ -2,13 +2,29 @@
 
 namespace App\Models;
 
+use Database\Factories\AccessRequestFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $group_id
+ * @property int $requester_id
+ * @property int|null $task_id
+ * @property int|null $group_role_id
+ * @property string $status
+ * @property string|null $reason
+ * @property int|null $decided_by
+ * @property Carbon|null $decided_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class AccessRequest extends Model
 {
+    /** @use HasFactory<AccessRequestFactory> */
     use HasFactory;
 
     public const STATUS_PENDING = 'pending';
@@ -54,26 +70,41 @@ class AccessRequest extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Group, $this>
+     */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requester_id');
     }
 
+    /**
+     * @return BelongsTo<Task, $this>
+     */
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
     }
 
+    /**
+     * @return BelongsTo<GroupRole, $this>
+     */
     public function role(): BelongsTo
     {
         return $this->belongsTo(GroupRole::class, 'group_role_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');

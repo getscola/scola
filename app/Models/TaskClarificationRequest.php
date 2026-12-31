@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\TaskClarificationRequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,7 @@ use Illuminate\Support\Carbon;
  */
 class TaskClarificationRequest extends Model
 {
+    /** @use HasFactory<TaskClarificationRequestFactory> */
     use HasFactory;
 
     protected $fillable = [
