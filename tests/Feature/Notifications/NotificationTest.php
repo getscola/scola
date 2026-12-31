@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\SendScolaAlertEmailJob;
 use App\Mail\ScolaAlertMail;
 use App\Models\AccessRequest;
 use App\Models\DeadlineExtensionRequest;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -150,15 +152,14 @@ test('mark all read marks only caller unread notifications read', function () {
         ->and($other->unreadNotifications()->count())->toBe(1);
 });
 
-test('in-app notification persists and logs warning when email delivery throws', function () {
+test('in-app notification persists and logs warning when email job enqueue fails', function () {
     Log::spy();
 
     $recipient = User::factory()->create();
 
-    Mail::shouldReceive('to')
+    Queue::shouldReceive('connection')
         ->once()
-        ->with($recipient->email)
-        ->andThrow(new RuntimeException('SMTP connection timed out'));
+        ->andThrow(new RuntimeException('Queue connection timed out'));
 
     app(NotificationDispatcher::class)->dispatch(
         recipients: $recipient,
@@ -177,6 +178,56 @@ test('in-app notification persists and logs warning when email delivery throws',
                 && $context['recipient_user_id'] === $recipient->id
                 && $context['exception'] === RuntimeException::class;
         });
+});
+
+test('send alert email job delivers mail and logs warning on final failure', function () {
+    Mail::fake();
+    Log::spy();
+
+    $recipient = User::factory()->create();
+
+    $job = new SendScolaAlertEmailJob(
+        recipientUserId: $recipient->id,
+        eventType: 'task_assigned',
+        subject: 'Scola: Task Assigned',
+        message: 'You were assigned a task.',
+        targetUrl: 'http://localhost/groups/test/tasks/123',
+    );
+
+    $job->handle();
+
+    Mail::assertSent(ScolaAlertMail::class, function (ScolaAlertMail $mail) use ($recipient): bool {
+        return $mail->hasTo($recipient->email)
+            && $mail->alertSubject === 'Scola: Task Assigned';
+    });
+
+    $job->failed(new RuntimeException('Resend API unreachable'));
+
+    Log::shouldHaveReceived('warning')
+        ->once()
+        ->withArgs(function (string $message, array $context) use ($recipient): bool {
+            return $context['event_type'] === 'task_assigned'
+                && $context['recipient_user_id'] === $recipient->id
+                && $context['exception'] === RuntimeException::class;
+        });
+});
+
+test('notification dispatcher queues alert email job after commit', function () {
+    Queue::fake();
+
+    $recipient = User::factory()->create();
+
+    app(NotificationDispatcher::class)->dispatch(
+        recipients: $recipient,
+        eventType: 'task_assigned',
+        message: 'You were assigned a task.',
+        targetUrl: 'http://localhost/groups/test/tasks/123',
+    );
+
+    Queue::assertPushed(SendScolaAlertEmailJob::class, function (SendScolaAlertEmailJob $job) use ($recipient): bool {
+        return $job->recipientUserId === $recipient->id
+            && $job->eventType === 'task_assigned';
+    });
 });
 
 test('task creation and update trigger assignment and due date change notifications', function () {

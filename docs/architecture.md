@@ -147,7 +147,7 @@ sequenceDiagram
 ```
 
 ### Notifications
-Important events such as task assignments, due date changes, file uploads, review notes, reopened tasks, clarification answers, and voting updates trigger both an immediate in-app alert and an email alert. Outgoing emails are sent over HTTPS through an email delivery API right after the web response is returned to the browser, keeping page loads fast without requiring a dedicated background worker or keeping the Neon database awake with continuous queue polling.
+Important events such as task assignments, due date changes, file uploads, review notes, reopened tasks, clarification answers, and voting updates trigger both an immediate in-app alert and a queued email alert. After the database change commits, the server stores the in-app alert and enqueues a background email job so outgoing email latency does not block web requests. Production deployments should use the database queue connection and drain pending jobs through a worker process or a scheduled command, while email failures are retried automatically and logged without affecting saved in-app alerts.
 
 ### Google Sign-In and Messenger Links
 - **Google Sign-In:** The server explicitly checks the verified email flag in the raw identity payload returned by Google before automatically linking an existing Scola account or creating a new verified profile. Canceled or failed sign-ins redirect back to the login screen with a clear error message.
