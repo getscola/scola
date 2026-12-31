@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\TaskSubmissionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,7 @@ use Illuminate\Support\Str;
 
 class TaskSubmission extends Model
 {
+    /** @use HasFactory<TaskSubmissionFactory> */
     use HasFactory;
 
     public const STORAGE_DISK = 's3';
@@ -105,11 +107,17 @@ class TaskSubmission extends Model
         return 'public_id';
     }
 
+    /**
+     * @return BelongsTo<Task, $this>
+     */
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

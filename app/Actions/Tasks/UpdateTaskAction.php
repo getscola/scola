@@ -101,7 +101,7 @@ class UpdateTaskAction
 
             foreach (['title', 'description', 'priority', 'due_at'] as $field) {
                 if (array_key_exists($field, $data)) {
-                    $lockedTask->{$field} = $data[$field];
+                    $lockedTask->setAttribute($field, $data[$field]);
                 }
             }
 
