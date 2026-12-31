@@ -93,6 +93,7 @@ test('notifications index returns only caller notifications, supports unread fil
         ->get(route('notifications.index', ['unread' => 1]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('notifications/index', false)
             ->where('notifications.total', 21)
             ->where('filters.unread', true)
         );
@@ -101,7 +102,9 @@ test('notifications index returns only caller notifications, supports unread fil
         ->get(route('notifications.index', ['page' => 2]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('notifications/index', false)
             ->has('notifications.data', 2)
+            ->has('filters')
         );
 });
 
@@ -133,7 +136,12 @@ test('mark read marks single notification read and returns 404 for another user 
 
     $this->actingAs($owner)
         ->get(route('notifications.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('unread_notifications_count', 0));
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('notifications/index', false)
+            ->has('notifications')
+            ->has('filters')
+            ->where('unread_notifications_count', 0)
+        );
 });
 
 test('mark all read marks only caller unread notifications read', function () {

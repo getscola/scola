@@ -6,6 +6,7 @@ use App\Models\GroupInvitation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -34,7 +35,15 @@ test('leadership transfer updates leader_user_id, logs role_assignments, and imm
     // Server-side permissions update immediately: old leader is forbidden, new leader is allowed
     $this->actingAs($leader)->get(route('groups.settings', $group))->assertForbidden();
     $this->actingAs($leader)->post(route('groups.invites.store', $group))->assertForbidden();
-    $this->actingAs($member)->get(route('groups.settings', $group))->assertOk();
+    $this->actingAs($member)->get(route('groups.settings', $group))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('groups/settings')
+            ->has('group')
+            ->has('members')
+            ->has('invites')
+            ->has('roles')
+        );
 });
 
 test('leadership cannot be transferred to a non-member or by a non-leader', function () {

@@ -351,11 +351,21 @@ test('task detail page includes feedback timeline and can_review flag', function
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/show')
+            ->has('group')
+            ->has('project')
+            ->has('task')
+            ->has('allowed_status_transitions')
             ->where('can_review', true)
+            ->has('is_read_only_viewer')
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
+            ->has('submissions')
             ->has('feedback', 1)
             ->where('feedback.0.action_type', TaskFeedback::ACTION_NOTE)
             ->where('feedback.0.body', 'First review note.')
             ->where('feedback.0.author.id', $fixture['leader']->id)
+            ->has('extension_requests')
+            ->has('clarifications')
         );
 
     $this->actingAs($fixture['member'])
@@ -363,8 +373,18 @@ test('task detail page includes feedback timeline and can_review flag', function
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/show')
+            ->has('group')
+            ->has('project')
+            ->has('task')
+            ->has('allowed_status_transitions')
             ->where('can_review', false)
+            ->has('is_read_only_viewer')
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
+            ->has('submissions')
             ->has('feedback', 1)
+            ->has('extension_requests')
+            ->has('clarifications')
         );
 });
 

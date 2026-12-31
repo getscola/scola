@@ -134,6 +134,7 @@ test('only active members sharing an unarchived group can view peer messenger li
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('groups/show')
+            ->has('group')
             ->has('members', 3)
             ->where('members.0.name', 'Alpha Leader')
             ->where('members.0.messenger_url', 'https://m.me/alpha.leader')

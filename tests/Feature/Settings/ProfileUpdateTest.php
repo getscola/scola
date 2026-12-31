@@ -2,17 +2,27 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
 test('profile page is displayed', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
     $user = User::factory()->create();
 
     $response = $this
         ->actingAs($user)
         ->get('/settings/profile');
 
-    $response->assertOk();
+    $response->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('settings/profile')
+            ->has('mustVerifyEmail')
+            ->has('hasPassword')
+            ->has('status')
+        );
 });
 
 test('profile information can be updated', function () {

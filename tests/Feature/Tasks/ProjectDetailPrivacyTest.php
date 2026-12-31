@@ -50,6 +50,7 @@ test('regular member sees only own assigned or reviewed tasks on project detail 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('projects/show')
+            ->has('group')
             ->where('project.public_id', $project->public_id)
             ->has('tasks', 2)
             ->where('tasks.0.title', 'Alice Task')
@@ -65,6 +66,8 @@ test('regular member sees only own assigned or reviewed tasks on project detail 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('projects/show')
+            ->has('group')
+            ->has('project')
             ->has('tasks', 4)
         );
 
@@ -73,6 +76,7 @@ test('regular member sees only own assigned or reviewed tasks on project detail 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/my-tasks')
+            ->has('group')
             ->has('tasks', 1)
             ->where('tasks.0.title', 'Alice Task')
         );
@@ -114,6 +118,7 @@ test('leader task board is forbidden for regular members and filterable for grou
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/index')
+            ->has('group')
             ->has('tasks', 1)
             ->where('tasks.0.title', 'Urgent Task')
         );

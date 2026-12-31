@@ -382,8 +382,18 @@ test('task detail view exposes clarification thread and action flags', function 
         ->get(route('groups.tasks.show', [$fx['group'], $fx['task']]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('tasks/show', false)
+            ->has('group')
+            ->has('project')
+            ->has('task')
+            ->has('allowed_status_transitions')
+            ->has('can_review')
+            ->has('is_read_only_viewer')
             ->where('can_ask_clarification', true)
             ->where('can_answer_clarification', false)
+            ->has('submissions')
+            ->has('feedback')
+            ->has('extension_requests')
             ->has('clarifications', 1)
             ->where('clarifications.0.question', 'Need sample payload.')
             ->where('clarifications.0.answer', 'Attached in project notes.')
@@ -394,6 +404,7 @@ test('task detail view exposes clarification thread and action flags', function 
         ->get(route('groups.tasks.show', [$fx['group'], $fx['task']]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('tasks/show', false)
             ->where('can_ask_clarification', false)
             ->where('can_answer_clarification', true));
 
@@ -401,6 +412,7 @@ test('task detail view exposes clarification thread and action flags', function 
         ->get(route('groups.tasks.show', [$fx['group'], $fx['task']]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('tasks/show', false)
             ->where('is_read_only_viewer', true)
             ->where('can_ask_clarification', false)
             ->where('can_answer_clarification', false));

@@ -188,6 +188,8 @@ test('full lifecycle transfers leadership and creates role assignment on accept'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('elections/index', false)
+            ->has('group')
+            ->has('members')
             ->has('elections', 1)
             ->where('elections.0.has_voted', true)
             ->missing('elections.0.total_votes')
@@ -212,6 +214,9 @@ test('full lifecycle transfers leadership and creates role assignment on accept'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('elections/index', false)
+            ->has('group')
+            ->has('members')
+            ->has('elections')
             ->where('elections.0.status', Election::STATUS_CLOSED)
             ->where('elections.0.total_votes', 3)
             ->where('elections.0.winner.id', $alice->id)
@@ -278,6 +283,10 @@ test('declining election result leaves leadership unchanged and reveals final ta
         ->get(route('groups.elections.index', $group))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('elections/index', false)
+            ->has('group')
+            ->has('members')
+            ->has('elections')
             ->where('elections.0.status', Election::STATUS_DECLINED)
             ->where('elections.0.total_votes', 1)
             ->where('elections.0.winner.id', $alice->id)
@@ -607,6 +616,10 @@ test('expired open election finalizes on read and rejects votes after closing ti
         ->get(route('groups.elections.index', $group))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('elections/index', false)
+            ->has('group')
+            ->has('members')
+            ->has('elections')
             ->where('elections.0.status', Election::STATUS_CLOSED)
             ->where('elections.0.winner.id', $alice->id)
             ->where('elections.0.total_votes', 1)
@@ -703,6 +716,10 @@ test('live vote counts are hidden while nominating and non-members cannot be nom
         ->get(route('groups.elections.index', $group))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('elections/index', false)
+            ->has('group')
+            ->has('members')
+            ->has('elections')
             ->where('elections.0.status', Election::STATUS_NOMINATING)
             ->where('elections.0.candidates.0.consented', false)
             ->missing('elections.0.total_votes')
