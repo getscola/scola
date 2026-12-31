@@ -189,7 +189,7 @@ test('open poll hides vote counts completely and reports has_voted accurately pe
         ->get(route('groups.polls.index', $fixture['group']))
         ->assertOk()
         ->assertInertia(function (Assert $page) use ($poll) {
-            $page->component('polls/index', false)->has('polls', 1);
+            $page->component('polls/index', false)->has('group')->has('polls', 1);
             $data = $page->toArray()['props']['polls'][0];
 
             expect($data['id'])->toBe($poll->id)
@@ -207,6 +207,7 @@ test('open poll hides vote counts completely and reports has_voted accurately pe
         ->get(route('groups.polls.index', $fixture['group']))
         ->assertOk()
         ->assertInertia(function (Assert $page) {
+            $page->component('polls/index', false)->has('group')->has('polls');
             $data = $page->toArray()['props']['polls'][0];
             expect($data['has_voted'])->toBeFalse()
                 ->and($data)->not->toHaveKeys(['total_votes', 'outcome', 'winning_option_id']);
@@ -426,6 +427,7 @@ test('closing reveals counts and evaluates majority and unanimous outcomes accur
             $unanimousWinner,
             $unanimousSplit,
         ) {
+            $page->component('polls/index', false)->has('group')->has('polls');
             $polls = collect($page->toArray()['props']['polls'])->keyBy('id');
 
             $mw = $polls[$majorityWinner->id];
@@ -490,6 +492,7 @@ test('cancelling a poll hides results and blocks future votes', function () {
         ->get(route('groups.polls.index', $fixture['group']))
         ->assertOk()
         ->assertInertia(function (Assert $page) {
+            $page->component('polls/index', false)->has('group')->has('polls');
             $data = $page->toArray()['props']['polls'][0];
             expect($data['status'])->toBe(Poll::STATUS_CANCELLED)
                 ->and($data)->not->toHaveKeys(['total_votes', 'outcome', 'winning_option_id']);
@@ -539,6 +542,7 @@ test('expired poll cannot be voted on and persists as closed on vote attempt or 
         ->get(route('groups.polls.index', $fixture['group']))
         ->assertOk()
         ->assertInertia(function (Assert $page) use ($expiredOnRead) {
+            $page->component('polls/index', false)->has('group')->has('polls');
             $data = collect($page->toArray()['props']['polls'])->firstWhere('id', $expiredOnRead->id);
             expect($data['status'])->toBe(Poll::STATUS_CLOSED)
                 ->and($data['total_votes'])->toBe(0)
@@ -576,6 +580,7 @@ test('deleting a voter user sets poll_votes.user_id to null while keeping tally 
         ->get(route('groups.polls.index', $fixture['group']))
         ->assertOk()
         ->assertInertia(function (Assert $page) use ($poll) {
+            $page->component('polls/index', false)->has('group')->has('polls');
             $data = $page->toArray()['props']['polls'][0];
             expect($data['total_votes'])->toBe(2)
                 ->and($data['outcome'])->toBe(Poll::OUTCOME_WINNER)

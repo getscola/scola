@@ -5,10 +5,12 @@ use App\Models\Task;
 use App\Models\User;
 use Database\Seeders\ScolaDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
     $this->withoutVite();
 });
 
@@ -28,10 +30,44 @@ test('demo seeder creates expected actor accounts and enforces 200, 403, and 404
         ->firstOrFail();
 
     // 200 scenarios
-    $this->actingAs($leader)->get(route('groups.tasks', $group))->assertOk();
-    $this->actingAs($roleLeader)->get(route('groups.show', $group))->assertOk();
-    $this->actingAs($member)->get(route('groups.tasks.show', [$group, $memberTask]))->assertOk();
-    $this->actingAs($reviewer)->get(route('groups.show', $group))->assertOk();
+    $this->actingAs($leader)->get(route('groups.tasks', $group))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('tasks/index', false)
+            ->has('group')
+            ->has('tasks')
+        );
+    $this->actingAs($roleLeader)->get(route('groups.show', $group))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('groups/show')
+            ->has('group')
+            ->has('members')
+        );
+    $this->actingAs($member)->get(route('groups.tasks.show', [$group, $memberTask]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('tasks/show', false)
+            ->has('group')
+            ->has('project')
+            ->has('task')
+            ->has('allowed_status_transitions')
+            ->has('can_review')
+            ->has('is_read_only_viewer')
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
+            ->has('submissions')
+            ->has('feedback')
+            ->has('extension_requests')
+            ->has('clarifications')
+        );
+    $this->actingAs($reviewer)->get(route('groups.show', $group))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('groups/show')
+            ->has('group')
+            ->has('members')
+        );
 
     // 403 Ask Permission scenario for regular member on peer task
     $this->actingAs($member)->get(route('groups.tasks.show', [$group, $restrictedTask]))->assertForbidden();

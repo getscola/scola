@@ -6,15 +6,23 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
 test('email verification screen can be rendered', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
     $user = User::factory()->unverified()->create();
 
     $response = $this->actingAs($user)->get('/verify-email');
 
-    $response->assertStatus(200);
+    $response->assertStatus(200)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/verify-email')
+            ->has('status')
+        );
 });
 
 test('email can be verified', function () {

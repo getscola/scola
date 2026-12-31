@@ -173,9 +173,19 @@ test('group leader, assignee, and assigned reviewer can view task detail with sc
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/show')
+            ->has('group')
+            ->has('project')
             ->where('task.public_id', $task->public_id)
             ->where('task.title', 'API Security Audit')
             ->where('allowed_status_transitions', [Task::STATUS_IN_PROGRESS, Task::STATUS_FOR_REVIEW])
+            ->has('can_review')
+            ->has('is_read_only_viewer')
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
+            ->has('submissions')
+            ->has('feedback')
+            ->has('extension_requests')
+            ->has('clarifications')
         );
 
     $this->actingAs($reviewer)
@@ -183,8 +193,18 @@ test('group leader, assignee, and assigned reviewer can view task detail with sc
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/show')
+            ->has('group')
+            ->has('project')
             ->where('task.public_id', $task->public_id)
             ->where('allowed_status_transitions', [])
+            ->has('can_review')
+            ->has('is_read_only_viewer')
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
+            ->has('submissions')
+            ->has('feedback')
+            ->has('extension_requests')
+            ->has('clarifications')
         );
 
     $this->actingAs($leader)
@@ -192,8 +212,18 @@ test('group leader, assignee, and assigned reviewer can view task detail with sc
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/show')
+            ->has('group')
+            ->has('project')
             ->where('task.public_id', $task->public_id)
             ->where('allowed_status_transitions', [])
+            ->has('can_review')
+            ->has('is_read_only_viewer')
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
+            ->has('submissions')
+            ->has('feedback')
+            ->has('extension_requests')
+            ->has('clarifications')
         );
 });
 

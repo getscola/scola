@@ -2,13 +2,22 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
 test('login screen can be rendered', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
     $response = $this->get('/login');
 
-    $response->assertStatus(200);
+    $response->assertStatus(200)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/login')
+            ->has('canResetPassword')
+            ->has('status')
+        );
 });
 
 test('users can authenticate using the login screen', function () {

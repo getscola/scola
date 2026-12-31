@@ -483,11 +483,23 @@ test('task detail page exposes extension_requests to authorized viewers', functi
         ->get(route('groups.tasks.show', [$fixture['group'], $fixture['task']]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('tasks/show')
+            ->has('group')
+            ->has('project')
+            ->has('task')
+            ->has('allowed_status_transitions')
+            ->has('can_review')
+            ->has('is_read_only_viewer')
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
+            ->has('submissions')
+            ->has('feedback')
             ->has('extension_requests', 1)
             ->where('extension_requests.0.id', $extension->id)
             ->where('extension_requests.0.reason', 'Need extra review cycle.')
             ->where('extension_requests.0.status', DeadlineExtensionRequest::STATUS_PENDING)
             ->where('extension_requests.0.requester.id', $fixture['assignee']->id)
             ->where('extension_requests.0.decider', null)
+            ->has('clarifications')
         );
 });

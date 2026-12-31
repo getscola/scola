@@ -391,6 +391,7 @@ test('access requests index is scoped to group leader and led role leaders', fun
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('access-requests/index')
+            ->has('group')
             ->has('access_requests', 4)
         );
 
@@ -399,6 +400,7 @@ test('access requests index is scoped to group leader and led role leaders', fun
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('access-requests/index')
+            ->has('group')
             ->has('access_requests', 3)
         );
 
@@ -406,7 +408,7 @@ test('access requests index is scoped to group leader and led role leaders', fun
         ->get(route('groups.access-requests.index', $group))
         ->assertOk()
         ->assertInertia(function (Assert $page) use ($backendTaskReq, $backendRoleReq, $frontendTaskReq, $generalTaskReq) {
-            $page->component('access-requests/index')->has('access_requests', 2);
+            $page->component('access-requests/index')->has('group')->has('access_requests', 2);
             $ids = collect($page->toArray()['props']['access_requests'])->pluck('id')->all();
             expect($ids)->toContain($backendTaskReq->id, $backendRoleReq->id)
                 ->not->toContain($frontendTaskReq->id, $generalTaskReq->id);
@@ -449,10 +451,19 @@ test('approved task viewer has strictly read-only access and cannot mutate task'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/show')
+            ->has('group')
+            ->has('project')
             ->where('task.public_id', $roleTask->public_id)
             ->where('task.title', 'Backend Secret Task')
             ->where('allowed_status_transitions', [])
+            ->has('can_review')
             ->where('is_read_only_viewer', true)
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
+            ->has('submissions')
+            ->has('feedback')
+            ->has('extension_requests')
+            ->has('clarifications')
         );
 
     $this->actingAs($member)
@@ -460,6 +471,8 @@ test('approved task viewer has strictly read-only access and cannot mutate task'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('projects/show')
+            ->has('group')
+            ->has('project')
             ->has('tasks', 1)
             ->where('tasks.0.public_id', $roleTask->public_id)
         );
@@ -490,6 +503,8 @@ test('approved task viewer has strictly read-only access and cannot mutate task'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('projects/show')
+            ->has('group')
+            ->has('project')
             ->has('tasks', 0)
         );
 });
@@ -528,6 +543,8 @@ test('approved role board viewer can view role board and role tasks read-only un
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/role-tasks')
+            ->has('group')
+            ->has('role')
             ->has('tasks', 1)
             ->where('tasks.0.public_id', $roleTask->public_id)
         );
@@ -536,8 +553,19 @@ test('approved role board viewer can view role board and role tasks read-only un
         ->get(route('groups.tasks.show', [$group, $roleTask]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('tasks/show')
+            ->has('group')
+            ->has('project')
+            ->has('task')
             ->where('is_read_only_viewer', true)
             ->where('allowed_status_transitions', [])
+            ->has('can_review')
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
+            ->has('submissions')
+            ->has('feedback')
+            ->has('extension_requests')
+            ->has('clarifications')
         );
 
     $this->actingAs($member)
@@ -548,6 +576,9 @@ test('approved role board viewer can view role board and role tasks read-only un
         ->get(route('groups.projects.show', [$group, $project]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->component('projects/show')
+            ->has('group')
+            ->has('project')
             ->has('tasks', 1)
             ->where('tasks.0.public_id', $roleTask->public_id)
         );

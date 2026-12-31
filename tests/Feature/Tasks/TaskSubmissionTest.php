@@ -387,6 +387,14 @@ test('task detail query exposes allowlisted submissions ordered by version desc 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/show')
+            ->has('group')
+            ->has('project')
+            ->has('task')
+            ->has('allowed_status_transitions')
+            ->has('can_review')
+            ->has('is_read_only_viewer')
+            ->has('can_ask_clarification')
+            ->has('can_answer_clarification')
             ->has('submissions', 2)
             ->where('submissions.0.version', 2)
             ->where('submissions.0.original_name', 'v2.txt')
@@ -394,6 +402,9 @@ test('task detail query exposes allowlisted submissions ordered by version desc 
             ->where('submissions.1.version', 1)
             ->where('submissions.1.original_name', 'v1.txt')
             ->missing('submissions.1.storage_path')
+            ->has('feedback')
+            ->has('extension_requests')
+            ->has('clarifications')
         );
 });
 
