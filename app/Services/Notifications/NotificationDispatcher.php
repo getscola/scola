@@ -2,14 +2,13 @@
 
 namespace App\Services\Notifications;
 
-use App\Mail\ScolaAlertMail;
+use App\Jobs\SendScolaAlertEmailJob;
 use App\Models\Group;
 use App\Models\GroupRole;
 use App\Models\User;
 use App\Notifications\ScolaAlertNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -51,7 +50,7 @@ class NotificationDispatcher
                     targetUrl: $targetUrl,
                 ));
 
-                $this->sendEmailSafely($recipient, $eventType, $subject, $message, $targetUrl);
+                $this->enqueueEmailSafely($recipient, $eventType, $subject, $message, $targetUrl);
             }
         });
     }
@@ -109,7 +108,7 @@ class NotificationDispatcher
         return array_values($ids);
     }
 
-    private function sendEmailSafely(
+    private function enqueueEmailSafely(
         User $recipient,
         string $eventType,
         string $subject,
@@ -117,9 +116,15 @@ class NotificationDispatcher
         string $targetUrl,
     ): void {
         try {
-            Mail::to($recipient->email)->send(new ScolaAlertMail($subject, $message, $targetUrl));
+            SendScolaAlertEmailJob::dispatch(
+                recipientUserId: (int) $recipient->id,
+                eventType: $eventType,
+                subject: $subject,
+                message: $message,
+                targetUrl: $targetUrl,
+            );
         } catch (Throwable $exception) {
-            Log::warning('Failed to deliver notification email.', [
+            Log::warning('Failed to enqueue notification email.', [
                 'event_type' => $eventType,
                 'recipient_user_id' => $recipient->id,
                 'exception' => $exception::class,
