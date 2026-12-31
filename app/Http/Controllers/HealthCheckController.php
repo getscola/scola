@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Infra\CheckDatabaseHealth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class HealthCheckController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, CheckDatabaseHealth $checkDatabaseHealth): JsonResponse
     {
         $expectedToken = config('services.health_check_token');
         $providedToken = $request->bearerToken() ?? $request->header('X-Health-Token');
@@ -27,7 +27,7 @@ class HealthCheckController extends Controller
         }
 
         try {
-            DB::select('SELECT 1');
+            $checkDatabaseHealth->execute();
         } catch (Throwable $exception) {
             report($exception);
 
