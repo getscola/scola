@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\TaskSubmission;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $maxBytes = TaskSubmission::MAX_FILE_SIZE_BYTES;
+        $maxBytes = 10485760;
 
         Schema::create('task_submissions', function (Blueprint $table) {
             $table->id();

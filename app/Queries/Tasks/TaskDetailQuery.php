@@ -25,8 +25,8 @@ class TaskDetailQuery
     public function forTask(Group $group, Task $task, User $viewer): array
     {
         $task->loadMissing([
-            'project:id,public_id,title,status',
-            'role:id,name',
+            'project:id,group_id,public_id,title,status',
+            'role:id,leader_user_id,name',
             'assignment',
             'assignee:users.id,users.name,users.email',
             'reviewer:id,name,email',
