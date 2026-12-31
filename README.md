@@ -73,6 +73,32 @@ Engineering contracts live directly in this repository:
 
 ---
 
+## Operations
+
+### Scheduled Cleanup
+
+Scola defines scheduled cleanup commands for expired database sessions, expired database cache and lock entries, and read notifications older than ninety days. Trigger the scheduler every minute from a cron job or scheduled worker with this command:
+
+```sh
+php artisan schedule:run
+```
+
+Inspect the registered schedule and cadence with this command:
+
+```sh
+php artisan schedule:list
+```
+
+### Multi-Instance Deployments
+
+The container entrypoint runs database migrations on startup for single-instance hosting. Before scaling beyond one web instance, set RUN_MIGRATIONS to false on the web service and move the migration step to a Render pre-deploy command so concurrent instances do not race on startup:
+
+```sh
+php artisan migrate --force
+```
+
+---
+
 ## Authors
 
 - **Adriele Matthew Tosino** — Backend and Security Lead
