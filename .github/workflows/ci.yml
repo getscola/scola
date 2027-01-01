@@ -45,6 +45,7 @@ jobs:
           key: composer-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: npm ci
+      - run: npm run types:ziggy && git diff --exit-code resources/js/types/ziggy.d.ts
       - run: npm run lint
       - run: npm run format:check
       - run: npm run types

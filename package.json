@@ -11,7 +11,8 @@
         "lint:fix": "eslint . --fix",
         "test": "vitest run",
         "test:e2e": "playwright test",
-        "types": "tsc --noEmit"
+        "types": "tsc --noEmit",
+        "types:ziggy": "php artisan ziggy:generate --types-only --types=resources/js/types/ziggy.d.ts"
     },
     "devDependencies": {
         "@eslint/js": "^9.19.0",
