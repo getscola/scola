@@ -1,3 +1,4 @@
+import { MessengerSupportLink } from '@/components/messenger-support-link';
 import { ScolaLogo } from '@/components/scola-logo';
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
@@ -30,14 +31,10 @@ export default function PublicLayout({ children, rightActions, showSupportIcon =
                                 <span>Home</span>
                             </Link>
                         )}
-                        <a
-                            href="#support"
-                            onClick={(e) => e.preventDefault()}
+                        <MessengerSupportLink
+                            showIcon={showSupportIcon}
                             className="hidden items-center gap-1.5 text-[13px] leading-[19px] font-medium text-[#486581] hover:text-[#102A43] sm:inline-flex"
-                        >
-                            {showSupportIcon && <img src="/assets/support-icon.svg" alt="" className="size-[15px] shrink-0" />}
-                            <span>Messenger Support ↗</span>
-                        </a>
+                        />
                     </nav>
                 </div>
                 <div className="flex items-center gap-2.5">{rightActions}</div>
