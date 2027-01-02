@@ -107,6 +107,7 @@ test('projects index exposes only metadata with zero task counts or progress', f
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('projects/index')
+            ->has('group')
             ->has('projects', 1)
             ->where('projects.0.public_id', $project->public_id)
             ->where('projects.0.title', 'Docs Sprint')

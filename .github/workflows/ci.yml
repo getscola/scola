@@ -24,6 +24,8 @@ jobs:
           key: composer-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: ./vendor/bin/pint --test
+      - run: composer analyse
+      - run: composer audit --locked
 
   lint-js:
     runs-on: ubuntu-latest
@@ -46,6 +48,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run types
+      - run: npm audit --omit=dev --audit-level=high
 
   test-php:
     runs-on: ubuntu-latest
@@ -152,3 +155,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t scola:ci .

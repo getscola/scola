@@ -4,13 +4,21 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
 test('reset password link screen can be rendered', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
     $response = $this->get('/forgot-password');
 
-    $response->assertStatus(200);
+    $response->assertStatus(200)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/forgot-password')
+            ->has('status')
+        );
 });
 
 test('reset password link can be requested', function () {
@@ -24,6 +32,9 @@ test('reset password link can be requested', function () {
 });
 
 test('reset password screen can be rendered', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
     Notification::fake();
 
     $user = User::factory()->create();
@@ -33,7 +44,12 @@ test('reset password screen can be rendered', function () {
     Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
         $response = $this->get('/reset-password/'.$notification->token);
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/reset-password')
+                ->has('email')
+                ->has('token')
+            );
 
         return true;
     });

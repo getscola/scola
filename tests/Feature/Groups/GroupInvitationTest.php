@@ -113,7 +113,10 @@ test('invite creation uses 72h default, validates bounds, and returns 404 for ar
         ->assertNotFound();
 });
 
-test('guest visiting invite link is redirected to login and intended url is preserved', function () {
+test('guest visiting valid invite link sees preview and stores intended url in session', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
     $leader = User::factory()->create();
     $this->actingAs($leader)->post(route('groups.store'), ['name' => 'Link Team']);
     $group = Group::firstOrFail();
@@ -123,11 +126,89 @@ test('guest visiting invite link is redirected to login and intended url is pres
     auth()->logout();
 
     $this->get(route('invites.show', $invite->code))
-        ->assertRedirect(route('login'))
-        ->assertSessionHas('url.intended', route('invites.show', $invite->code));
+        ->assertOk()
+        ->assertSessionHas('url.intended', route('invites.show', $invite->code))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invites/show')
+            ->where('code', $invite->code)
+            ->where('is_valid', true)
+            ->where('error', null)
+            ->where('is_authenticated', false)
+            ->where('is_member', false)
+            ->where('group.public_id', $group->public_id)
+            ->where('group.name', 'Link Team')
+        );
 });
 
-test('unverified user visiting invite link is redirected to verification notice', function () {
+test('guest visiting invalid, expired, revoked, or archived invite sees generic error without group details', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
+    $leader = User::factory()->create();
+    $this->actingAs($leader)->post(route('groups.store'), ['name' => 'Hidden Team']);
+    $group = Group::firstOrFail();
+    $this->actingAs($leader)->post(route('groups.invites.store', $group));
+    $invite = GroupInvitation::firstOrFail();
+
+    auth()->logout();
+
+    // Unknown code
+    $this->get(route('invites.show', 'NOTFOUND'))
+        ->assertOk()
+        ->assertSessionMissing('url.intended')
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invites/show')
+            ->where('is_valid', false)
+            ->where('is_authenticated', false)
+            ->where('is_member', false)
+            ->where('group', null)
+        );
+
+    // Expired invite
+    $invite->update(['expires_at' => now()->subMinute()]);
+    $this->get(route('invites.show', $invite->code))
+        ->assertOk()
+        ->assertSessionMissing('url.intended')
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invites/show')
+            ->where('is_valid', false)
+            ->where('is_authenticated', false)
+            ->where('is_member', false)
+            ->where('group', null)
+        );
+
+    // Revoked invite
+    $invite->update(['expires_at' => now()->addHour(), 'revoked_at' => now()]);
+    $this->get(route('invites.show', $invite->code))
+        ->assertOk()
+        ->assertSessionMissing('url.intended')
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invites/show')
+            ->where('is_valid', false)
+            ->where('is_authenticated', false)
+            ->where('is_member', false)
+            ->where('group', null)
+        );
+
+    // Archived group
+    $invite->update(['revoked_at' => null]);
+    $group->update(['archived_at' => now()]);
+    $this->get(route('invites.show', $invite->code))
+        ->assertOk()
+        ->assertSessionMissing('url.intended')
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invites/show')
+            ->where('is_valid', false)
+            ->where('is_authenticated', false)
+            ->where('is_member', false)
+            ->where('group', null)
+        );
+});
+
+test('unverified user visiting invite link sees invite preview as authenticated', function () {
+    config(['inertia.testing.ensure_pages_exist' => false]);
+    $this->withoutVite();
+
     $leader = User::factory()->create();
     $unverified = User::factory()->unverified()->create();
 
@@ -138,7 +219,16 @@ test('unverified user visiting invite link is redirected to verification notice'
 
     $this->actingAs($unverified)
         ->get(route('invites.show', $invite->code))
-        ->assertRedirect(route('verification.notice'));
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('invites/show')
+            ->where('code', $invite->code)
+            ->where('is_valid', true)
+            ->where('is_authenticated', true)
+            ->where('is_member', false)
+            ->where('group.public_id', $group->public_id)
+            ->where('group.name', 'Verify Team')
+        );
 });
 
 test('signed-in verified user visiting invite link sees valid, member, expired, revoked, archived, and invalid states', function () {
@@ -164,6 +254,7 @@ test('signed-in verified user visiting invite link sees valid, member, expired, 
             ->component('invites/show')
             ->where('code', $invite->code)
             ->where('is_valid', true)
+            ->where('is_authenticated', true)
             ->where('is_member', false)
             ->where('group.public_id', $group->public_id)
             ->where('group.name', 'Link Team')
@@ -176,6 +267,7 @@ test('signed-in verified user visiting invite link sees valid, member, expired, 
         ->assertInertia(fn (Assert $page) => $page
             ->component('invites/show')
             ->where('is_valid', true)
+            ->where('is_authenticated', true)
             ->where('is_member', true)
             ->where('group.public_id', $group->public_id)
         );
@@ -187,6 +279,7 @@ test('signed-in verified user visiting invite link sees valid, member, expired, 
         ->assertInertia(fn (Assert $page) => $page
             ->component('invites/show')
             ->where('is_valid', false)
+            ->where('is_authenticated', true)
             ->where('is_member', false)
             ->where('group', null)
         );
@@ -200,6 +293,7 @@ test('signed-in verified user visiting invite link sees valid, member, expired, 
         ->assertInertia(fn (Assert $page) => $page
             ->component('invites/show')
             ->where('is_valid', false)
+            ->where('is_authenticated', true)
             ->where('is_member', false)
             ->where('group', null)
         );
@@ -213,6 +307,7 @@ test('signed-in verified user visiting invite link sees valid, member, expired, 
         ->assertInertia(fn (Assert $page) => $page
             ->component('invites/show')
             ->where('is_valid', false)
+            ->where('is_authenticated', true)
             ->where('is_member', false)
             ->where('group', null)
         );
@@ -227,6 +322,7 @@ test('signed-in verified user visiting invite link sees valid, member, expired, 
         ->assertInertia(fn (Assert $page) => $page
             ->component('invites/show')
             ->where('is_valid', false)
+            ->where('is_authenticated', true)
             ->where('is_member', false)
             ->where('group', null)
         );

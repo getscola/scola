@@ -2,6 +2,7 @@
 
 namespace App\Queries\Tasks;
 
+use App\Models\AccessRequest;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -20,13 +21,26 @@ class ProjectDetailQuery
         $isLeader = $group->isLeader($viewer);
 
         $tasksQuery = $project->tasks()
-            ->with(['assignee:users.id,users.name,users.email', 'reviewer:id,name,email'])
+            ->with([
+                'role:id,name',
+                'assignee:users.id,users.name,users.email',
+                'reviewer:id,name,email',
+            ])
             ->orderBy('created_at');
 
         if (! $isLeader) {
-            $tasksQuery->where(function (Builder $query) use ($viewer): void {
+            $tasksQuery->where(function (Builder $query) use ($group, $viewer): void {
                 $query->whereHas('assignment', fn (Builder $q) => $q->where('user_id', $viewer->id))
-                    ->orWhere('reviewer_user_id', $viewer->id);
+                    ->orWhere('reviewer_user_id', $viewer->id)
+                    ->orWhereHas('role', fn (Builder $q) => $q->where('leader_user_id', $viewer->id))
+                    ->orWhereHas('accessRequests', fn (Builder $q) => $q
+                        ->where('group_id', $group->id)
+                        ->where('requester_id', $viewer->id)
+                        ->where('status', AccessRequest::STATUS_APPROVED))
+                    ->orWhereHas('role.accessRequests', fn (Builder $q) => $q
+                        ->where('group_id', $group->id)
+                        ->where('requester_id', $viewer->id)
+                        ->where('status', AccessRequest::STATUS_APPROVED));
             });
         }
 
@@ -39,6 +53,10 @@ class ProjectDetailQuery
                 'priority' => $task->priority,
                 'status' => $task->status,
                 'due_at' => $task->due_at?->toIso8601String(),
+                'role' => $task->role ? [
+                    'id' => $task->role->id,
+                    'name' => $task->role->name,
+                ] : null,
                 'assignee' => $task->assignee ? [
                     'id' => $task->assignee->id,
                     'name' => $task->assignee->name,
