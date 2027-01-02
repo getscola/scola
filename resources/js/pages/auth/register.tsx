@@ -3,6 +3,7 @@ import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import { PasswordRulesChecklist } from '@/components/password-rules-checklist';
 import AuthLayout from '@/layouts/auth-layout';
 
 type RegisterForm = {
@@ -81,13 +82,16 @@ export default function Register() {
                         required
                         tabIndex={3}
                         autoComplete="new-password"
+                        aria-invalid={Boolean(errors.password)}
                         value={data.password}
                         onChange={(e) => setData('password', e.target.value)}
                         disabled={processing}
                         placeholder="••••••••••"
-                        className="h-10 w-full rounded-lg border border-[#d9e2ec] bg-[#ebf1f8] px-3 text-[13px] text-[#102a43] placeholder:text-[#486581] focus:border-[#1e3a5f] focus:bg-white focus:outline-none"
+                        className={`h-11 w-full rounded-lg border bg-[#ebf1f8] px-3 text-[13px] text-[#102a43] placeholder:text-[#486581] focus:bg-white focus:outline-none sm:h-10 ${
+                            errors.password ? 'border-[#C84B4B] focus:border-[#C84B4B]' : 'border-[#d9e2ec] focus:border-[#1e3a5f]'
+                        }`}
                     />
-                    <p className="text-[11px] leading-4 text-[#486581]">8+ chars, 1 letter, 1 number</p>
+                    <PasswordRulesChecklist password={data.password} />
                     <InputError message={errors.password} />
                 </div>
 
@@ -101,11 +105,14 @@ export default function Register() {
                         required
                         tabIndex={4}
                         autoComplete="new-password"
+                        aria-invalid={Boolean(errors.password_confirmation)}
                         value={data.password_confirmation}
                         onChange={(e) => setData('password_confirmation', e.target.value)}
                         disabled={processing}
                         placeholder="••••••••••"
-                        className="h-10 w-full rounded-lg border border-[#d9e2ec] bg-[#ebf1f8] px-3 text-[13px] text-[#102a43] placeholder:text-[#486581] focus:border-[#1e3a5f] focus:bg-white focus:outline-none"
+                        className={`h-11 w-full rounded-lg border bg-[#ebf1f8] px-3 text-[13px] text-[#102a43] placeholder:text-[#486581] focus:bg-white focus:outline-none sm:h-10 ${
+                            errors.password_confirmation ? 'border-[#C84B4B] focus:border-[#C84B4B]' : 'border-[#d9e2ec] focus:border-[#1e3a5f]'
+                        }`}
                     />
                     <InputError message={errors.password_confirmation} />
                 </div>

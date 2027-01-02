@@ -1,5 +1,6 @@
 import PublicLayout from '@/layouts/public-layout';
 import { Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 interface AuthLayoutProps {
@@ -33,6 +34,16 @@ export default function AuthSimpleLayout({ children, title, description, headerA
                         </div>
                     )}
                     {children}
+
+                    <div className="border-t border-[#E3ECF6] pt-3 text-center">
+                        <Link
+                            href={route('home')}
+                            className="inline-flex items-center justify-center gap-1.5 text-[12px] font-medium text-[#486581] transition-colors hover:text-[#102A43] hover:underline"
+                        >
+                            <ArrowLeft className="size-3.5 text-[#7899B5]" aria-hidden="true" />
+                            <span>Back to Home</span>
+                        </Link>
+                    </div>
                 </div>
             </div>
         </PublicLayout>

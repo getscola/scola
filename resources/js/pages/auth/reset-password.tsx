@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { PasswordRulesChecklist } from '@/components/password-rules-checklist';
 import AuthLayout from '@/layouts/auth-layout';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
@@ -62,12 +63,15 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         name="password"
                         autoComplete="new-password"
                         autoFocus
+                        aria-invalid={Boolean(errors.password)}
                         value={data.password}
                         onChange={(e) => setData('password', e.target.value)}
                         placeholder="••••••••••"
-                        className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-[#F7FAFC] px-3 text-[13px] text-[#102A43] placeholder:text-[#7899B5] focus:border-[#102A43] focus:bg-white focus:outline-none sm:h-10"
+                        className={`h-11 w-full rounded-lg border bg-[#F7FAFC] px-3 text-[13px] text-[#102A43] placeholder:text-[#7899B5] focus:bg-white focus:outline-none sm:h-10 ${
+                            errors.password ? 'border-[#C84B4B] focus:border-[#C84B4B]' : 'border-[#BCCCDC] focus:border-[#102A43]'
+                        }`}
                     />
-                    <p className="text-[11px] leading-4 text-[#486581]">8+ chars, 1 letter, 1 number</p>
+                    <PasswordRulesChecklist password={data.password} />
                     <InputError message={errors.password} />
                 </div>
 
@@ -80,10 +84,13 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         type="password"
                         name="password_confirmation"
                         autoComplete="new-password"
+                        aria-invalid={Boolean(errors.password_confirmation)}
                         value={data.password_confirmation}
                         onChange={(e) => setData('password_confirmation', e.target.value)}
                         placeholder="••••••••••"
-                        className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-[#F7FAFC] px-3 text-[13px] text-[#102A43] placeholder:text-[#7899B5] focus:border-[#102A43] focus:bg-white focus:outline-none sm:h-10"
+                        className={`h-11 w-full rounded-lg border bg-[#F7FAFC] px-3 text-[13px] text-[#102A43] placeholder:text-[#7899B5] focus:bg-white focus:outline-none sm:h-10 ${
+                            errors.password_confirmation ? 'border-[#C84B4B] focus:border-[#C84B4B]' : 'border-[#BCCCDC] focus:border-[#102A43]'
+                        }`}
                     />
                     <InputError message={errors.password_confirmation} />
                 </div>

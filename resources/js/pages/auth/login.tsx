@@ -1,10 +1,11 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import AuthLayout from '@/layouts/auth-layout';
+import { type SharedData } from '@/types';
 
 type LoginForm = {
     email: string;
@@ -18,11 +19,16 @@ interface LoginProps {
 }
 
 export default function Login({ status, canResetPassword }: LoginProps) {
+    const { errors: pageErrors } = usePage<SharedData>().props;
     const { data, setData, post, processing, errors, reset } = useForm<LoginForm>({
         email: '',
         password: '',
         remember: false,
     });
+
+    const emailError = errors.email || pageErrors?.email;
+    const passwordError = errors.password || pageErrors?.password;
+    const googleError = pageErrors?.google;
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -47,7 +53,19 @@ export default function Login({ status, canResetPassword }: LoginProps) {
             <Head title="Sign In" />
 
             {status && (
-                <div className="rounded-lg border border-[#d9e2ec] bg-[#e2f2eb] px-3 py-2 text-[12px] font-medium text-[#26634e]">{status}</div>
+                <div role="status" className="rounded-lg border border-[#d9e2ec] bg-[#e2f2eb] px-3 py-2 text-[12px] font-medium text-[#26634e]">
+                    {status}
+                </div>
+            )}
+
+            {googleError && (
+                <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-lg border border-[#D9B8B8] bg-[#FDF2F2] px-3 py-2.5 text-[12px] font-medium text-[#7A2020]"
+                >
+                    <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    <span>{googleError}</span>
+                </div>
             )}
 
             <form className="flex flex-col gap-4" onSubmit={submit}>
@@ -62,12 +80,15 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         autoFocus
                         tabIndex={1}
                         autoComplete="email"
+                        aria-invalid={Boolean(emailError)}
                         value={data.email}
                         onChange={(e) => setData('email', e.target.value)}
                         placeholder="student@university.edu"
-                        className="h-10 w-full rounded-lg border border-[#d9e2ec] bg-[#ebf1f8] px-3 text-[13px] text-[#102a43] placeholder:text-[#486581] focus:border-[#1e3a5f] focus:bg-white focus:outline-none"
+                        className={`h-11 w-full rounded-lg border bg-[#ebf1f8] px-3 text-[13px] text-[#102a43] placeholder:text-[#486581] focus:bg-white focus:outline-none sm:h-10 ${
+                            emailError ? 'border-[#C84B4B] focus:border-[#C84B4B]' : 'border-[#d9e2ec] focus:border-[#1e3a5f]'
+                        }`}
                     />
-                    <InputError message={errors.email} />
+                    <InputError message={emailError} />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -80,12 +101,15 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         required
                         tabIndex={2}
                         autoComplete="current-password"
+                        aria-invalid={Boolean(passwordError)}
                         value={data.password}
                         onChange={(e) => setData('password', e.target.value)}
                         placeholder="••••••••••"
-                        className="h-10 w-full rounded-lg border border-[#d9e2ec] bg-[#ebf1f8] px-3 text-[13px] text-[#102a43] placeholder:text-[#486581] focus:border-[#1e3a5f] focus:bg-white focus:outline-none"
+                        className={`h-11 w-full rounded-lg border bg-[#ebf1f8] px-3 text-[13px] text-[#102a43] placeholder:text-[#486581] focus:bg-white focus:outline-none sm:h-10 ${
+                            passwordError ? 'border-[#C84B4B] focus:border-[#C84B4B]' : 'border-[#d9e2ec] focus:border-[#1e3a5f]'
+                        }`}
                     />
-                    <InputError message={errors.password} />
+                    <InputError message={passwordError} />
                 </div>
 
                 <div className="flex items-center justify-between text-[13px] leading-[19px]">
