@@ -9,6 +9,7 @@ import { type FormEvent, useState } from 'react';
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'My Groups', href: '/groups' }];
 
 interface GroupsIndexProps {
+    my_groups?: Array<{ public_id: string; name: string; is_leader: boolean }>;
     initialGroups?: GroupSummary[];
     flashError?: string | null;
 }
@@ -69,8 +70,21 @@ const JOIN_ERROR_COPY: Record<Exclude<JoinErrorKind, null>, { title: string; det
     },
 };
 
-export default function GroupsIndex({ initialGroups = DEFAULT_GROUPS, flashError = null }: GroupsIndexProps) {
-    const [groups, setGroups] = useState<GroupSummary[]>(initialGroups);
+export default function GroupsIndex({ my_groups, initialGroups, flashError = null }: GroupsIndexProps) {
+    const resolvedInitialGroups: GroupSummary[] =
+        initialGroups ??
+        (my_groups
+            ? my_groups.map((g) => ({
+                  id: g.public_id,
+                  name: g.name,
+                  isLeader: g.is_leader,
+                  roleLabel: g.is_leader ? 'Group Leader' : 'Member',
+                  status: 'active',
+                  updatedAt: 'Active',
+              }))
+            : DEFAULT_GROUPS);
+
+    const [groups, setGroups] = useState<GroupSummary[]>(resolvedInitialGroups);
     const [createOpen, setCreateOpen] = useState(false);
     const [joinOpen, setJoinOpen] = useState(false);
 

@@ -1,8 +1,9 @@
+import { ResponsiveModal } from '@/components/responsive-modal';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type CustomRole, type GroupInvite, type GroupMember } from '@/types/scola';
 import { Head, Link } from '@inertiajs/react';
-import { Check, Copy, ExternalLink, KanbanSquare, KeyRound, Plus, Trash2, Users } from 'lucide-react';
+import { ArrowRightLeft, Check, Copy, ExternalLink, KanbanSquare, KeyRound, LogOut, Plus, Trash2, UserMinus, Users } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 interface GroupSettingsProps {
@@ -104,7 +105,16 @@ export default function GroupSettings({
     const [roleError, setRoleError] = useState<string | null>(null);
     const [expirationHours, setExpirationHours] = useState('48');
     const [copiedId, setCopiedId] = useState<string | null>(null);
+    const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
     const [statusBanner, setStatusBanner] = useState<string | null>(null);
+
+    // Issue #6 confirmation modal states
+    const [memberToRemove, setMemberToRemove] = useState<GroupMember | null>(null);
+    const [memberToPromote, setMemberToPromote] = useState<GroupMember | null>(null);
+    const [leaveModalOpen, setLeaveModalOpen] = useState(false);
+
+    const otherMembers = members.filter((m) => !m.isGroupLeader);
+    const isLastMember = members.length <= 1;
 
     const roleNameMap = new Map(roles.map((r) => [r.id, r.name]));
 
@@ -215,6 +225,42 @@ export default function GroupSettings({
         }
         setCopiedId(invite.id);
         setTimeout(() => setCopiedId((curr) => (curr === invite.id ? null : curr)), 2000);
+    };
+
+    const handleCopyInviteLink = (invite: GroupInvite) => {
+        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+            navigator.clipboard.writeText(invite.url).catch(() => undefined);
+        }
+        setCopiedLinkId(invite.id);
+        setTimeout(() => setCopiedLinkId((curr) => (curr === invite.id ? null : curr)), 2000);
+    };
+
+    const handleConfirmRemoveMember = () => {
+        if (!isGroupLeader || !memberToRemove) return;
+        const removedName = memberToRemove.name;
+        setMembers((prev) => prev.filter((m) => m.id !== memberToRemove.id));
+        setMemberToRemove(null);
+        setStatusBanner(`${removedName} has been removed from the group.`);
+    };
+
+    const handleConfirmTransferLeadership = () => {
+        if (!isGroupLeader || !memberToPromote) return;
+        const promotedName = memberToPromote.name;
+        setMembers((prev) =>
+            prev.map((m) => ({
+                ...m,
+                isGroupLeader: m.id === memberToPromote.id,
+            })),
+        );
+        setMemberToPromote(null);
+        setStatusBanner(`Group leadership transferred to ${promotedName}.`);
+    };
+
+    const handleConfirmLeaveGroup = () => {
+        setLeaveModalOpen(false);
+        setStatusBanner(
+            isLastMember ? 'You left the group. Since you were the last member, the group has been archived.' : `You left ${resolvedGroupName}.`,
+        );
     };
 
     return (
@@ -583,14 +629,22 @@ export default function GroupSettings({
                                                     {invite.expiresLabel} · {invite.createdAt}
                                                 </p>
                                             </div>
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleCopyInvite(invite)}
                                                     className="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#BCCCDC] bg-white px-3 text-[12px] font-medium text-[#102A43] hover:bg-[#E3ECF6] sm:min-h-[34px] sm:flex-none"
                                                 >
                                                     {copiedId === invite.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                                                    <span>{copiedId === invite.id ? 'Copied' : 'Copy'}</span>
+                                                    <span>{copiedId === invite.id ? 'Copied' : 'Copy Code'}</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopyInviteLink(invite)}
+                                                    className="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#BCCCDC] bg-white px-3 text-[12px] font-medium text-[#102A43] hover:bg-[#E3ECF6] sm:min-h-[34px] sm:flex-none"
+                                                >
+                                                    {copiedLinkId === invite.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                                                    <span>{copiedLinkId === invite.id ? 'Link Copied' : 'Copy Link'}</span>
                                                 </button>
                                                 <button
                                                     type="button"
@@ -607,7 +661,156 @@ export default function GroupSettings({
                         </section>
                     </div>
                 )}
+
+                {/* Issue #6: Member Actions (Leader only) */}
+                {isGroupLeader && otherMembers.length > 0 && (
+                    <section className="flex flex-col gap-4 rounded-xl border border-[#BCCCDC] bg-white p-4 md:p-5">
+                        <div className="border-b border-[#E3ECF6] pb-3">
+                            <h2 className="text-[15px] font-semibold text-[#102A43]">Leadership &amp; Member Management</h2>
+                            <p className="text-[12px] text-[#7899B5]">Group Leader only · Transfer leadership or remove members</p>
+                        </div>
+
+                        <ul className="flex flex-col divide-y divide-[#E3ECF6]">
+                            {otherMembers.map((member) => (
+                                <li
+                                    key={member.id}
+                                    className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="truncate text-[13px] font-semibold text-[#102A43]">{member.name}</p>
+                                        <p className="truncate text-[12px] text-[#7899B5]">{member.email}</p>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setMemberToPromote(member)}
+                                            className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#BCCCDC] bg-white px-3 text-[12px] font-medium text-[#102A43] hover:bg-[#E3ECF6] sm:min-h-[36px] sm:flex-none"
+                                        >
+                                            <ArrowRightLeft className="size-3.5 text-[#7899B5]" />
+                                            <span>Transfer Leadership</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMemberToRemove(member)}
+                                            className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D9B8B8] bg-white px-3 text-[12px] font-medium text-[#9B2C2C] hover:bg-[#FDF2F2] sm:min-h-[36px] sm:flex-none"
+                                        >
+                                            <UserMinus className="size-3.5" />
+                                            <span>Remove</span>
+                                        </button>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                {/* Issue #6: Leave / Archive Group */}
+                <section className="flex flex-col gap-3 rounded-xl border border-[#D9B8B8] bg-[#FDF2F2]/60 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
+                    <div>
+                        <h2 className="text-[15px] font-semibold text-[#7A2020]">Leave Group</h2>
+                        <p className="mt-0.5 text-[12px] text-[#7A2020]/85">
+                            {isLastMember
+                                ? 'You are the last remaining member. Leaving will archive this group.'
+                                : 'You will lose access to this group unless re-invited by the Group Leader.'}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setLeaveModalOpen(true)}
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#D9B8B8] bg-white px-4 text-[13px] font-medium text-[#9B2C2C] hover:bg-[#FDF2F2] sm:min-h-[40px] sm:w-auto"
+                    >
+                        <LogOut className="size-4" />
+                        <span>{isLastMember ? 'Leave & Archive Group' : 'Leave Group'}</span>
+                    </button>
+                </section>
             </div>
+
+            {/* Confirm Member Removal Modal */}
+            <ResponsiveModal
+                open={memberToRemove !== null}
+                onOpenChange={(open) => !open && setMemberToRemove(null)}
+                title="Remove Member?"
+                description={
+                    memberToRemove
+                        ? `Are you sure you want to remove ${memberToRemove.name} from ${resolvedGroupName}? They will lose access immediately.`
+                        : undefined
+                }
+            >
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button
+                        type="button"
+                        onClick={() => setMemberToRemove(null)}
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg border border-[#BCCCDC] bg-white px-4 text-[13px] font-medium text-[#102A43] hover:bg-[#E3ECF6] sm:min-h-[40px] sm:w-auto"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleConfirmRemoveMember}
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg bg-[#9B2C2C] px-4 text-[13px] font-medium text-white hover:bg-[#7A2020] sm:min-h-[40px] sm:w-auto"
+                    >
+                        Confirm Remove
+                    </button>
+                </div>
+            </ResponsiveModal>
+
+            {/* Confirm Leadership Transfer Modal */}
+            <ResponsiveModal
+                open={memberToPromote !== null}
+                onOpenChange={(open) => !open && setMemberToPromote(null)}
+                title="Transfer Group Leadership?"
+                description={
+                    memberToPromote
+                        ? `${memberToPromote.name} will become the new Group Leader of ${resolvedGroupName}. You will become a regular member.`
+                        : undefined
+                }
+            >
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button
+                        type="button"
+                        onClick={() => setMemberToPromote(null)}
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg border border-[#BCCCDC] bg-white px-4 text-[13px] font-medium text-[#102A43] hover:bg-[#E3ECF6] sm:min-h-[40px] sm:w-auto"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleConfirmTransferLeadership}
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg bg-[#102A43] px-4 text-[13px] font-medium text-white hover:bg-[#0B1F33] sm:min-h-[40px] sm:w-auto"
+                    >
+                        Confirm Transfer
+                    </button>
+                </div>
+            </ResponsiveModal>
+
+            {/* Confirm Leave / Archive Group Modal */}
+            <ResponsiveModal
+                open={leaveModalOpen}
+                onOpenChange={setLeaveModalOpen}
+                title={isLastMember ? 'Leave & Archive Group?' : 'Leave Group?'}
+                description={
+                    isLastMember
+                        ? `Since you are the last remaining member, leaving "${resolvedGroupName}" will archive the group. Archived groups no longer accept new members.`
+                        : `Are you sure you want to leave "${resolvedGroupName}"? You will need a new invite from the Group Leader to rejoin.`
+                }
+            >
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button
+                        type="button"
+                        onClick={() => setLeaveModalOpen(false)}
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg border border-[#BCCCDC] bg-white px-4 text-[13px] font-medium text-[#102A43] hover:bg-[#E3ECF6] sm:min-h-[40px] sm:w-auto"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleConfirmLeaveGroup}
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg bg-[#9B2C2C] px-4 text-[13px] font-medium text-white hover:bg-[#7A2020] sm:min-h-[40px] sm:w-auto"
+                    >
+                        {isLastMember ? 'Leave & Archive' : 'Confirm Leave'}
+                    </button>
+                </div>
+            </ResponsiveModal>
         </AppLayout>
     );
 }
