@@ -9,10 +9,15 @@ use App\Models\GroupRoleMember;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Notifications\NotificationDispatcher;
 use Illuminate\Support\Facades\DB;
 
 class CreateTaskAction
 {
+    public function __construct(
+        private readonly NotificationDispatcher $notifications,
+    ) {}
+
     /**
      * @param  array{project_id: string, role_id?: int|null, title: string, description?: string|null, assignee_user_id?: int|null, reviewer_user_id?: int|null, priority: string, due_at?: string|null}  $data
      */
@@ -95,6 +100,29 @@ class CreateTaskAction
                 $task->assignment()->create([
                     'user_id' => $assigneeId,
                 ]);
+            }
+
+            $targetUrl = route('groups.tasks.show', [$group, $task]);
+            $taskTitle = (string) $task->getAttribute('title');
+
+            if ($assigneeId !== null) {
+                $this->notifications->dispatch(
+                    recipients: $assigneeId,
+                    eventType: 'task_assigned',
+                    message: "You were assigned a task: \"{$taskTitle}\".",
+                    targetUrl: $targetUrl,
+                    excludeActor: $actor,
+                );
+            }
+
+            if ($reviewerId !== null) {
+                $this->notifications->dispatch(
+                    recipients: $reviewerId,
+                    eventType: 'task_assigned',
+                    message: "You were assigned as reviewer for task: \"{$taskTitle}\".",
+                    targetUrl: $targetUrl,
+                    excludeActor: $actor,
+                );
             }
 
             return $task->load(['assignee:users.id,users.name,users.email', 'reviewer:id,name,email']);

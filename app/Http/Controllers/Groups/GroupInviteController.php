@@ -22,17 +22,26 @@ class GroupInviteController extends Controller
         $normalized = strtoupper(trim($code));
         $invitation = GroupInvitation::with('group')->where('code', $normalized)->first();
         $group = $invitation?->group;
+        $user = $request->user();
 
         $isValid = $invitation !== null
             && $invitation->isUsable()
             && $group !== null
             && ! $group->isArchived();
 
+        $isAuthenticated = $user !== null;
+        $isMember = $isValid && $isAuthenticated && $group->hasMember($user);
+
+        if ($isValid && ! $isAuthenticated) {
+            $request->session()->put('url.intended', $request->fullUrl());
+        }
+
         return Inertia::render('invites/show', [
             'code' => $normalized,
             'is_valid' => $isValid,
             'error' => $isValid ? null : 'This invite link is invalid, expired, or no longer active.',
-            'is_member' => $isValid ? $group->hasMember($request->user()) : false,
+            'is_authenticated' => $isAuthenticated,
+            'is_member' => $isMember,
             'group' => $isValid ? [
                 'public_id' => $group->public_id,
                 'name' => $group->name,

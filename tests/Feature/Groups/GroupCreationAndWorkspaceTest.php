@@ -78,7 +78,15 @@ test('only group leader can view group settings', function () {
     $group = Group::firstOrFail();
     $group->memberships()->create(['user_id' => $member->id]);
 
-    $this->actingAs($leader)->get(route('groups.settings', $group))->assertOk();
+    $this->actingAs($leader)->get(route('groups.settings', $group))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('groups/settings')
+            ->has('group')
+            ->has('members')
+            ->has('invites')
+            ->has('roles')
+        );
     $this->actingAs($member)->get(route('groups.settings', $group))->assertForbidden();
 });
 
@@ -138,7 +146,10 @@ test('group settings only includes usable invites and excludes expired or revoke
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('groups/settings')
+            ->has('group')
+            ->has('members')
             ->has('invites', 1)
             ->where('invites.0.code', 'VALID123')
+            ->has('roles')
         );
 });

@@ -378,6 +378,8 @@ test('group leader and role leader can view role task board with role isolation 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('tasks/role-tasks')
+            ->has('group')
+            ->has('role')
             ->has('tasks', 1)
             ->where('tasks.0.public_id', $roleAInProgressLow->public_id)
         );

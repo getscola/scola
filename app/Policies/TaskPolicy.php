@@ -2,7 +2,9 @@
 
 namespace App\Policies;
 
+use App\Models\AccessRequest;
 use App\Models\Group;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 
@@ -31,7 +33,7 @@ class TaskPolicy
         return $group->isLeader($user) || $this->isRoleLeaderOfTask($user, $task);
     }
 
-    public function view(User $user, Task $task): bool
+    public function hasIntrinsicViewAccess(User $user, Task $task): bool
     {
         $task->loadMissing(['project.group', 'assignment', 'role']);
         $group = $task->project?->group;
@@ -46,6 +48,35 @@ class TaskPolicy
             || $this->isAssignedReviewer($user, $task);
     }
 
+    public function isReadOnlyViewer(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment', 'role']);
+        $group = $task->project?->group;
+
+        if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        if ($this->hasIntrinsicViewAccess($user, $task)) {
+            return false;
+        }
+
+        return AccessRequest::hasApprovedTaskAccess($user, $task);
+    }
+
+    public function view(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment', 'role']);
+        $group = $task->project?->group;
+
+        if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        return $this->hasIntrinsicViewAccess($user, $task)
+            || AccessRequest::hasApprovedTaskAccess($user, $task);
+    }
+
     public function updateStatus(User $user, Task $task): bool
     {
         $task->loadMissing(['project.group', 'assignment', 'role']);
@@ -57,6 +88,98 @@ class TaskPolicy
 
         return $this->isAssignee($user, $task)
             || $this->canReview($user, $task);
+    }
+
+    public function uploadSubmission(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment']);
+        $group = $task->project?->group;
+
+        if (! $group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        return $this->isAssignee($user, $task);
+    }
+
+    public function requestDeadlineExtension(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment']);
+        $project = $task->project;
+        $group = $project instanceof Project ? $project->group : null;
+
+        if (! $group instanceof Group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        return $this->isAssignee($user, $task);
+    }
+
+    /**
+     * Determine whether the user can approve or reject deadline extension requests.
+     * Only the Group Leader or that task's Role Leader may decide.
+     * Role Leaders cannot decide extensions on their own assigned tasks.
+     * Group Leaders can decide their own only when no Assigned Reviewer is set.
+     */
+    public function decideDeadlineExtension(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment', 'role']);
+        $project = $task->project;
+        $group = $project instanceof Project ? $project->group : null;
+
+        if (! $group instanceof Group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        if ($group->isLeader($user)) {
+            return ! ($this->isAssignee($user, $task) && $task->reviewer_user_id !== null);
+        }
+
+        if ($this->isRoleLeaderOfTask($user, $task)) {
+            return ! $this->isAssignee($user, $task);
+        }
+
+        return false;
+    }
+
+    public function askClarification(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment']);
+        $project = $task->project;
+        $group = $project instanceof Project ? $project->group : null;
+
+        if (! $group instanceof Group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        return $this->isAssignee($user, $task);
+    }
+
+    /**
+     * Determine whether the user can answer clarification questions on a task.
+     * Only the Group Leader or that task's Role Leader may answer.
+     * A Role Leader cannot answer clarifications for their own assigned task,
+     * and a Group Leader can answer their own only when no Assigned Reviewer is set.
+     */
+    public function answerClarification(User $user, Task $task): bool
+    {
+        $task->loadMissing(['project.group', 'assignment', 'role']);
+        $project = $task->project;
+        $group = $project instanceof Project ? $project->group : null;
+
+        if (! $group instanceof Group || $group->isArchived() || ! $group->hasMember($user)) {
+            return false;
+        }
+
+        if ($group->isLeader($user)) {
+            return ! ($this->isAssignee($user, $task) && $task->reviewer_user_id !== null);
+        }
+
+        if ($this->isRoleLeaderOfTask($user, $task)) {
+            return ! $this->isAssignee($user, $task);
+        }
+
+        return false;
     }
 
     public function isRoleLeaderOfTask(User $user, Task $task): bool

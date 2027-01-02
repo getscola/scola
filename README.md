@@ -59,7 +59,7 @@ SCOLA gives college project teams one organized workspace to manage groups, proj
 | Database | PostgreSQL 16 |
 | File Storage | Private S3-compatible storage |
 | Testing | Pest 4, Vitest, Playwright |
-| Formatting and Linting | Laravel Pint, ESLint, Prettier |
+| Formatting and Linting | Laravel Pint, Larastan, ESLint, Prettier |
 
 ---
 
@@ -70,6 +70,32 @@ Engineering contracts live directly in this repository:
 - [System Architecture](docs/architecture.md)
 - [Database Schema](docs/database.md)
 - [Interfaces and Route Contracts](docs/interfaces.md)
+
+---
+
+## Operations
+
+### Scheduled Cleanup
+
+Scola defines scheduled cleanup commands for expired database sessions, expired database cache and lock entries, and read notifications older than ninety days. Trigger the scheduler every minute from a cron job or scheduled worker with this command:
+
+```sh
+php artisan schedule:run
+```
+
+Inspect the registered schedule and cadence with this command:
+
+```sh
+php artisan schedule:list
+```
+
+### Multi-Instance Deployments
+
+The container entrypoint runs database migrations on startup for single-instance hosting. Before scaling beyond one web instance, set RUN_MIGRATIONS to false on the web service and move the migration step to a Render pre-deploy command so concurrent instances do not race on startup:
+
+```sh
+php artisan migrate --force
+```
 
 ---
 

@@ -8,11 +8,16 @@ use App\Http\Controllers\Groups\GroupRoleController;
 use App\Http\Middleware\EnsureActiveGroupMember;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/invites/{code}', [GroupInviteController::class, 'show'])
+    ->middleware('throttle:20,1')
+    ->name('invites.show');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/groups', [GroupController::class, 'index'])->name('groups.index');
     Route::post('/groups', [GroupController::class, 'store'])->name('groups.store');
-    Route::post('/groups/join', [GroupMembershipController::class, 'joinByCode'])->name('groups.join');
-    Route::get('/invites/{code}', [GroupInviteController::class, 'show'])->name('invites.show');
+    Route::post('/groups/join', [GroupMembershipController::class, 'joinByCode'])
+        ->middleware('throttle:10,1')
+        ->name('groups.join');
 
     Route::middleware(EnsureActiveGroupMember::class)->group(function () {
         Route::get('/groups/{group}', [GroupController::class, 'show'])->name('groups.show');
