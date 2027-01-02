@@ -3,7 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type CustomRole, type GroupProject, type ScolaTask, type TaskPriority, type TaskStatus, type WorkspacePermissions } from '@/types/scola';
 import { Head, Link } from '@inertiajs/react';
-import { Calendar, Eye, Filter, Plus, Settings, User } from 'lucide-react';
+import { AlertCircle, Archive, Calendar, Eye, Filter, FolderKanban, Pencil, Plus, Settings, User } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 
 const COLUMNS: TaskStatus[] = ['To Do', 'In Progress', 'For Review', 'Completed'];
@@ -11,11 +11,15 @@ const COLUMNS: TaskStatus[] = ['To Do', 'In Progress', 'For Review', 'Completed'
 interface WorkspaceProps {
     groupId?: string;
     groupName?: string;
+    currentUserName?: string;
+    memberOptions?: string[];
     projects?: GroupProject[];
     roles?: CustomRole[];
     initialTasks?: ScolaTask[];
     permissions?: WorkspacePermissions;
 }
+
+const DEFAULT_MEMBER_OPTIONS = ['Alex Rivera', 'M. Santos', 'J. Reyes', 'L. Tan'];
 
 const DEFAULT_PROJECTS: GroupProject[] = [
     { id: 'prj-1', title: 'Milestone 1: System Architecture', targetDeadline: 'Oct 15', status: 'active' },
@@ -162,7 +166,9 @@ function formatGroupTitle(groupId?: string, provided?: string): string {
 export default function GroupWorkspace({
     groupId = 'capstone-4b',
     groupName,
-    projects = DEFAULT_PROJECTS,
+    currentUserName = 'Alex Rivera',
+    memberOptions = DEFAULT_MEMBER_OPTIONS,
+    projects: initialProjects = DEFAULT_PROJECTS,
     roles = DEFAULT_ROLES,
     initialTasks = DEFAULT_TASKS,
     permissions = DEFAULT_PERMISSIONS,
@@ -174,23 +180,44 @@ export default function GroupWorkspace({
         { title: resolvedGroupName, href: `/groups/${groupId}` },
     ];
 
+    const [projects, setProjects] = useState<GroupProject[]>(initialProjects);
     const [tasks, setTasks] = useState<ScolaTask[]>(initialTasks);
     const [selectedProject, setSelectedProject] = useState<string>('all');
     const [selectedRole, setSelectedRole] = useState<string>('all');
     const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [mobileActiveColumn, setMobileActiveColumn] = useState<TaskStatus>('To Do');
+    const [workspaceNotice, setWorkspaceNotice] = useState<string | null>(null);
+
+    // Issue #8: Project CRUD modal states (Group Leader only)
+    const [projectModalOpen, setProjectModalOpen] = useState(false);
+    const [editingProject, setEditingProject] = useState<GroupProject | null>(null);
+    const [projectTitleInput, setProjectTitleInput] = useState('');
+    const [projectDeadlineInput, setProjectDeadlineInput] = useState('');
+    const [projectToArchive, setProjectToArchive] = useState<GroupProject | null>(null);
 
     // Create Task modal (strictly gated by permissions.canCreateTask)
     const [createOpen, setCreateOpen] = useState(false);
     const [newTitle, setNewTitle] = useState('');
-    const [newProjectId, setNewProjectId] = useState(projects[0]?.id ?? '');
+    const [newProjectId, setNewProjectId] = useState(initialProjects[0]?.id ?? '');
     const [newRoleId, setNewRoleId] = useState<string>('');
     const [newPriority, setNewPriority] = useState<TaskPriority>('Medium');
     const [newDueDate, setNewDueDate] = useState('Nov 12');
-    const [newAssignee, setNewAssignee] = useState('Alex Rivera');
+    const [newAssignee, setNewAssignee] = useState(memberOptions[0] ?? 'Alex Rivera');
+    const [newReviewer, setNewReviewer] = useState(memberOptions[1] ?? memberOptions[0] ?? 'M. Santos');
+    const [taskFormError, setTaskFormError] = useState<string | null>(null);
+
+    const canManageProjects = permissions.isGroupLeader && !permissions.isReadOnlyViewer;
+    const isStrictMemberView = !permissions.isGroupLeader && !permissions.isRoleLeader && !permissions.isReadOnlyViewer;
+
+    const scopedTasks = useMemo(() => {
+        if (isStrictMemberView) {
+            return tasks.filter((t) => t.assigneeName === currentUserName);
+        }
+        return tasks;
+    }, [tasks, isStrictMemberView, currentUserName]);
 
     const filteredTasks = useMemo(() => {
-        return tasks.filter((t) => {
+        return scopedTasks.filter((t) => {
             if (selectedProject !== 'all' && t.projectId !== selectedProject) return false;
             if (selectedRole !== 'all') {
                 if (selectedRole === 'general' && t.roleId !== null) return false;
@@ -199,9 +226,69 @@ export default function GroupWorkspace({
             if (selectedStatus !== 'all' && t.status !== selectedStatus) return false;
             return true;
         });
-    }, [tasks, selectedProject, selectedRole, selectedStatus]);
+    }, [scopedTasks, selectedProject, selectedRole, selectedStatus]);
+
+    const activeProjects = projects.filter((p) => p.status === 'active');
 
     const visibleColumns = selectedStatus === 'all' ? COLUMNS : COLUMNS.filter((c) => c === selectedStatus);
+
+    const handleOpenNewProject = () => {
+        setEditingProject(null);
+        setProjectTitleInput('');
+        setProjectDeadlineInput('');
+        setProjectModalOpen(true);
+    };
+
+    const handleOpenEditProject = (project: GroupProject) => {
+        setEditingProject(project);
+        setProjectTitleInput(project.title);
+        setProjectDeadlineInput(project.targetDeadline ?? '');
+        setProjectModalOpen(true);
+    };
+
+    const handleSaveProject = (e: FormEvent) => {
+        e.preventDefault();
+        const trimmed = projectTitleInput.trim();
+        if (!canManageProjects || !trimmed) return;
+
+        if (editingProject) {
+            setProjects((prev) =>
+                prev.map((p) => (p.id === editingProject.id ? { ...p, title: trimmed, targetDeadline: projectDeadlineInput.trim() || 'TBD' } : p)),
+            );
+            setWorkspaceNotice(`Updated project "${trimmed}".`);
+        } else {
+            const created: GroupProject = {
+                id: `prj-${Date.now()}`,
+                title: trimmed,
+                targetDeadline: projectDeadlineInput.trim() || 'TBD',
+                status: 'active',
+            };
+            setProjects((prev) => [created, ...prev]);
+            setNewProjectId(created.id);
+            setWorkspaceNotice(`Created project "${trimmed}".`);
+        }
+        setProjectModalOpen(false);
+        setEditingProject(null);
+    };
+
+    const handleConfirmArchiveProject = () => {
+        if (!canManageProjects || !projectToArchive) return;
+        setProjects((prev) => prev.map((p) => (p.id === projectToArchive.id ? { ...p, status: 'archived' } : p)));
+        if (selectedProject === projectToArchive.id) {
+            setSelectedProject('all');
+        }
+        setWorkspaceNotice(`Archived project "${projectToArchive.title}".`);
+        setProjectToArchive(null);
+    };
+
+    const handleAssigneeChange = (nextAssignee: string) => {
+        setNewAssignee(nextAssignee);
+        setTaskFormError(null);
+        if (newReviewer === nextAssignee) {
+            const fallback = memberOptions.find((m) => m !== nextAssignee) ?? '';
+            setNewReviewer(fallback);
+        }
+    };
 
     const handleAdvanceStatus = (taskId: string, nextStatus: TaskStatus) => {
         if (permissions.isReadOnlyViewer) return;
@@ -211,6 +298,10 @@ export default function GroupWorkspace({
     const handleCreateTask = (e: FormEvent) => {
         e.preventDefault();
         if (!permissions.canCreateTask || !newTitle.trim()) return;
+        if (newReviewer && newReviewer === newAssignee) {
+            setTaskFormError('Assigned Reviewer cannot be the same person as the Task Assignee.');
+            return;
+        }
         const proj = projects.find((p) => p.id === newProjectId);
         const role = roles.find((r) => r.id === newRoleId);
         const created: ScolaTask = {
@@ -226,12 +317,14 @@ export default function GroupWorkspace({
             priority: newPriority,
             dueDate: newDueDate.trim() || 'TBD',
             assigneeName: newAssignee.trim() || null,
-            reviewerName: null,
+            reviewerName: newReviewer.trim() || null,
             canUpdateStatus: true,
         };
         setTasks((prev) => [created, ...prev]);
         setNewTitle('');
+        setTaskFormError(null);
         setCreateOpen(false);
+        setWorkspaceNotice(`Created task "${created.title}".`);
     };
 
     const renderTaskCard = (task: ScolaTask) => {
@@ -335,6 +428,95 @@ export default function GroupWorkspace({
                         </span>
                     </div>
                 )}
+
+                {workspaceNotice && (
+                    <div
+                        role="status"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[#BCCCDC] bg-[#E3ECF6]/60 px-4 py-3 text-[13px] font-medium text-[#102A43]"
+                    >
+                        <span>{workspaceNotice}</span>
+                        <button
+                            type="button"
+                            onClick={() => setWorkspaceNotice(null)}
+                            className="cursor-pointer text-[12px] font-medium text-[#486581] hover:text-[#102A43]"
+                        >
+                            Dismiss
+                        </button>
+                    </div>
+                )}
+
+                {/* Issue #8: Project Overview (Members see metadata only; Leaders can Create/Edit/Archive) */}
+                <section aria-label="Projects overview" className="flex flex-col gap-3 rounded-xl border border-[#BCCCDC] bg-white p-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-2">
+                            <FolderKanban className="size-4 text-[#7899B5]" />
+                            <h2 className="text-[14px] font-semibold text-[#102A43]">Projects</h2>
+                        </div>
+                        {canManageProjects && (
+                            <button
+                                type="button"
+                                onClick={handleOpenNewProject}
+                                className="inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#BCCCDC] bg-[#F7FAFC] px-3 text-[12px] font-medium text-[#102A43] hover:bg-[#E3ECF6] sm:min-h-[34px] sm:w-auto"
+                            >
+                                <Plus className="size-3.5" />
+                                <span>New Project</span>
+                            </button>
+                        )}
+                    </div>
+
+                    {projects.length === 0 ? (
+                        <p className="rounded-lg border border-dashed border-[#BCCCDC] bg-[#F7FAFC] px-3 py-5 text-center text-[12px] text-[#7899B5]">
+                            No projects yet
+                        </p>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+                            {projects.map((project) => (
+                                <article
+                                    key={project.id}
+                                    className="flex flex-col justify-between gap-2 rounded-lg border border-[#E3ECF6] bg-[#F7FAFC] p-3"
+                                >
+                                    <div>
+                                        <div className="flex items-start justify-between gap-2">
+                                            <h3 className="text-[13px] font-semibold text-[#102A43]">{project.title}</h3>
+                                            <span
+                                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                                                    project.status === 'active' ? 'bg-[#E2F2EB] text-[#26634E]' : 'bg-[#E3ECF6] text-[#486581]'
+                                                }`}
+                                            >
+                                                {project.status}
+                                            </span>
+                                        </div>
+                                        <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#486581]">
+                                            <Calendar className="size-3 text-[#7899B5]" />
+                                            <span>Target: {project.targetDeadline}</span>
+                                        </p>
+                                    </div>
+
+                                    {canManageProjects && project.status === 'active' && (
+                                        <div className="flex items-center gap-2 pt-1">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleOpenEditProject(project)}
+                                                className="inline-flex min-h-[34px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#BCCCDC] bg-white px-2.5 text-[11px] font-medium text-[#102A43] hover:bg-[#E3ECF6] sm:flex-none"
+                                            >
+                                                <Pencil className="size-3" />
+                                                <span>Edit</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setProjectToArchive(project)}
+                                                className="inline-flex min-h-[34px] flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#D9B8B8] bg-white px-2.5 text-[11px] font-medium text-[#9B2C2C] hover:bg-[#FDF2F2] sm:flex-none"
+                                            >
+                                                <Archive className="size-3" />
+                                                <span>Archive</span>
+                                            </button>
+                                        </div>
+                                    )}
+                                </article>
+                            ))}
+                        </div>
+                    )}
+                </section>
 
                 {/* Filter Bar (Project, Role, Status) */}
                 <section
@@ -469,9 +651,11 @@ export default function GroupWorkspace({
                             <section key={col} className="flex flex-col gap-3 rounded-xl border border-[#BCCCDC] bg-[#F7FAFC] p-3.5">
                                 <div className="flex items-center justify-between border-b border-[#E3ECF6] pb-2.5">
                                     <h2 className="text-[13px] font-semibold tracking-tight text-[#102A43]">{col}</h2>
-                                    <span className="rounded-full bg-[#E3ECF6] px-2 py-0.5 text-[11px] font-semibold text-[#102A43]">
-                                        {colTasks.length}
-                                    </span>
+                                    {!isStrictMemberView && (
+                                        <span className="rounded-full bg-[#E3ECF6] px-2 py-0.5 text-[11px] font-semibold text-[#102A43]">
+                                            {colTasks.length}
+                                        </span>
+                                    )}
                                 </div>
 
                                 {colTasks.length === 0 ? (
@@ -521,7 +705,7 @@ export default function GroupWorkspace({
                                 onChange={(e) => setNewProjectId(e.target.value)}
                                 className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-white px-3 text-[13px] text-[#102A43] focus:border-[#102A43] focus:outline-none sm:h-10"
                             >
-                                {projects.map((p) => (
+                                {activeProjects.map((p) => (
                                     <option key={p.id} value={p.id}>
                                         {p.title}
                                     </option>
@@ -549,20 +733,58 @@ export default function GroupWorkspace({
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {taskFormError && (
+                        <div
+                            role="alert"
+                            className="flex items-start gap-2 rounded-lg border border-[#D9B8B8] bg-[#FDF2F2] px-3 py-2 text-[12px] font-medium text-[#7A2020]"
+                        >
+                            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                            <span>{taskFormError}</span>
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
                             <label htmlFor="task-assignee" className="text-[13px] font-medium text-[#102A43]">
                                 Single Assignee
                             </label>
-                            <input
+                            <select
                                 id="task-assignee"
-                                type="text"
                                 value={newAssignee}
-                                onChange={(e) => setNewAssignee(e.target.value)}
+                                onChange={(e) => handleAssigneeChange(e.target.value)}
                                 className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-white px-3 text-[13px] text-[#102A43] focus:border-[#102A43] focus:outline-none sm:h-10"
-                            />
+                            >
+                                {memberOptions.map((m) => (
+                                    <option key={m} value={m}>
+                                        {m}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
 
+                        <div className="flex flex-col gap-1.5">
+                            <label htmlFor="task-reviewer" className="text-[13px] font-medium text-[#102A43]">
+                                Assigned Reviewer
+                            </label>
+                            <select
+                                id="task-reviewer"
+                                value={newReviewer}
+                                onChange={(e) => {
+                                    setNewReviewer(e.target.value);
+                                    setTaskFormError(null);
+                                }}
+                                className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-white px-3 text-[13px] text-[#102A43] focus:border-[#102A43] focus:outline-none sm:h-10"
+                            >
+                                {memberOptions.map((m) => (
+                                    <option key={m} value={m} disabled={m === newAssignee}>
+                                        {m === newAssignee ? `${m} (Assignee — cannot review)` : m}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
                             <label htmlFor="task-priority" className="text-[13px] font-medium text-[#102A43]">
                                 Priority
@@ -612,6 +834,86 @@ export default function GroupWorkspace({
                         </button>
                     </div>
                 </form>
+            </ResponsiveModal>
+
+            {/* Create / Edit Project Modal (Group Leader only) */}
+            <ResponsiveModal
+                open={projectModalOpen}
+                onOpenChange={setProjectModalOpen}
+                title={editingProject ? 'Edit Project' : 'Create Project'}
+                description="Group Leaders can organize milestones and target deadlines without exposing peer task counts."
+            >
+                <form onSubmit={handleSaveProject} className="flex flex-col gap-3.5">
+                    <div className="flex flex-col gap-1.5">
+                        <label htmlFor="project-title" className="text-[13px] font-medium text-[#102A43]">
+                            Project Title
+                        </label>
+                        <input
+                            id="project-title"
+                            type="text"
+                            required
+                            value={projectTitleInput}
+                            onChange={(e) => setProjectTitleInput(e.target.value)}
+                            placeholder="e.g. Milestone 3: QA & Final Defense"
+                            className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-white px-3 text-[13px] text-[#102A43] focus:border-[#102A43] focus:outline-none sm:h-10"
+                        />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                        <label htmlFor="project-deadline" className="text-[13px] font-medium text-[#102A43]">
+                            Target Deadline
+                        </label>
+                        <input
+                            id="project-deadline"
+                            type="text"
+                            value={projectDeadlineInput}
+                            onChange={(e) => setProjectDeadlineInput(e.target.value)}
+                            placeholder="Dec 05"
+                            className="h-11 w-full rounded-lg border border-[#BCCCDC] bg-white px-3 text-[13px] text-[#102A43] focus:border-[#102A43] focus:outline-none sm:h-10"
+                        />
+                    </div>
+                    <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                        <button
+                            type="button"
+                            onClick={() => setProjectModalOpen(false)}
+                            className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg border border-[#BCCCDC] bg-white px-4 text-[13px] font-medium text-[#102A43] hover:bg-[#E3ECF6]/60 sm:min-h-[40px] sm:w-auto"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg bg-[#102A43] px-4 text-[13px] font-medium text-white hover:bg-[#0B1F33] sm:min-h-[40px] sm:w-auto"
+                        >
+                            {editingProject ? 'Save Changes' : 'Create Project'}
+                        </button>
+                    </div>
+                </form>
+            </ResponsiveModal>
+
+            {/* Archive Project Confirmation Modal (Group Leader only) */}
+            <ResponsiveModal
+                open={projectToArchive !== null}
+                onOpenChange={(open) => !open && setProjectToArchive(null)}
+                title="Archive Project?"
+                description={
+                    projectToArchive ? `Archiving "${projectToArchive.title}" marks it read-only and hides it from new task creation.` : undefined
+                }
+            >
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button
+                        type="button"
+                        onClick={() => setProjectToArchive(null)}
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg border border-[#BCCCDC] bg-white px-4 text-[13px] font-medium text-[#102A43] hover:bg-[#E3ECF6]/60 sm:min-h-[40px] sm:w-auto"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleConfirmArchiveProject}
+                        className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-lg bg-[#9B2C2C] px-4 text-[13px] font-medium text-white hover:bg-[#7A2020] sm:min-h-[40px] sm:w-auto"
+                    >
+                        Confirm Archive
+                    </button>
+                </div>
             </ResponsiveModal>
         </AppLayout>
     );
