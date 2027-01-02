@@ -30,7 +30,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
             <div className="rounded-lg border border-[#d9e2ec] bg-[#e3ecf6] px-3.5 py-3">
                 <p className="text-[13px] leading-[19px] text-[#102a43]">
-                    We sent a verification link to your school email. Please verify your email before accessing groups.
+                    We sent a verification link to your email. Please verify your email before accessing groups.
                 </p>
             </div>
 
