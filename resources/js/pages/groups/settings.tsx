@@ -1,9 +1,10 @@
+import { MessengerLinkBadge } from '@/components/messenger-link-badge';
 import { ResponsiveModal } from '@/components/responsive-modal';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type CustomRole, type GroupInvite, type GroupMember } from '@/types/scola';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRightLeft, Check, Copy, ExternalLink, KanbanSquare, KeyRound, LogOut, Plus, Trash2, UserMinus, Users } from 'lucide-react';
+import { ArrowRightLeft, Check, Copy, KanbanSquare, KeyRound, LogOut, Plus, Trash2, UserMinus, Users } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 interface GroupSettingsProps {
@@ -341,19 +342,7 @@ export default function GroupSettings({
                                                 </td>
 
                                                 <td className="px-3 py-3.5">
-                                                    {member.messengerLink ? (
-                                                        <a
-                                                            href={member.messengerLink}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="inline-flex items-center gap-1 rounded-md border border-[#BCCCDC] bg-white px-2.5 py-1 text-[12px] font-medium text-[#102A43] hover:bg-[#E3ECF6]"
-                                                        >
-                                                            <span>Messenger</span>
-                                                            <ExternalLink className="size-3" />
-                                                        </a>
-                                                    ) : (
-                                                        <span className="text-[12px] text-[#7899B5]">No link</span>
-                                                    )}
+                                                    <MessengerLinkBadge url={member.messengerLink} name={member.name} compact />
                                                 </td>
 
                                                 <td className="px-3 py-3.5">
@@ -450,19 +439,7 @@ export default function GroupSettings({
 
                                         <div className="flex items-center justify-between border-t border-[#E3ECF6] pt-2.5 text-[12px]">
                                             <span className="font-medium text-[#486581]">Peer Contact</span>
-                                            {member.messengerLink ? (
-                                                <a
-                                                    href={member.messengerLink}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#BCCCDC] bg-white px-3 font-medium text-[#102A43]"
-                                                >
-                                                    <span>Messenger</span>
-                                                    <ExternalLink className="size-3.5" />
-                                                </a>
-                                            ) : (
-                                                <span className="text-[#7899B5]">No link</span>
-                                            )}
+                                            <MessengerLinkBadge url={member.messengerLink} name={member.name} />
                                         </div>
 
                                         <div className="flex flex-col gap-2 border-t border-[#E3ECF6] pt-2.5">
