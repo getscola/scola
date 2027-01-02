@@ -38,7 +38,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
             <form className="flex flex-col gap-4" onSubmit={submit}>
                 <div className="flex flex-col gap-1.5">
                     <label htmlFor="email" className="text-[13px] leading-[19px] font-medium text-[#102A43]">
-                        School Email
+                        Email
                     </label>
                     <input
                         id="email"

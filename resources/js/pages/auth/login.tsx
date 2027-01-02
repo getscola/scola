@@ -53,7 +53,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
             <form className="flex flex-col gap-4" onSubmit={submit}>
                 <div className="flex flex-col gap-1.5">
                     <label htmlFor="email" className="text-[13px] leading-[19px] font-medium text-[#102a43]">
-                        School Email
+                        Email
                     </label>
                     <input
                         id="email"

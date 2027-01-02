@@ -15,7 +15,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
     };
 
     return (
-        <AuthLayout title="Forgot Password" description="Enter your school email and we'll send a password reset link.">
+        <AuthLayout title="Forgot Password" description="Enter your email and we'll send a password reset link.">
             <Head title="Forgot Password" />
 
             {status && (
@@ -25,7 +25,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
             <form className="flex flex-col gap-4" onSubmit={submit}>
                 <div className="flex flex-col gap-1.5">
                     <label htmlFor="email" className="text-[13px] leading-[19px] font-medium text-[#102A43]">
-                        School Email
+                        Email
                     </label>
                     <input
                         id="email"
